@@ -73,7 +73,8 @@ case $mode in
       left=$((until - $(date +%s)))
       [ "$left" -gt 60 ] || { echo "stopped for tonight at $start/$total"; break; }
       chunk=/run/clamav-scan/full.chunk
-      tail -n "+$((start + 1))" "$list" | head -n "$CLAMAV_FULL_CHUNK" >"$chunk"
+      # One process, no pipe: tail | head dies of SIGPIPE under pipefail and failed every night.
+      sed -n "$((start + 1)),$((start + CLAMAV_FULL_CHUNK))p" "$list" >"$chunk"
       rc=0 out=/run/clamav-scan/full.out
       timeout "$left" clamscan "${opts[@]}" --file-list="$chunk" >"$out" 2>&1 || rc=$?
       cat "$out" # to the journal, where clamav-notify finds the FOUND lines
