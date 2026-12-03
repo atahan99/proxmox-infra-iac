@@ -85,6 +85,25 @@
     daemon_reload: true
   ignore_errors: "{{ ansible_check_mode }}" # the unit is only simulated in check mode
 
+# Scrutiny repeated a failing disk's ntfy alert every day (NVMe media_errors=3 since 2026-10-19), so a new
+# failure looked like the old one. Alert only when a failing value changes. This is a user setting in Scrutiny's
+# database (no config key or env var reaches it), and POST /api/settings replaces all of them: read, change one.
+- name: Scrutiny | current settings
+  ansible.builtin.uri:
+    url: "https://scrutiny.{{ pve_host_domain }}/api/settings"
+  register: pve_host_scrutiny_settings
+  failed_when: false # Scrutiny isn't up yet on a fresh install: set on the next run
+  check_mode: false
+
+- name: Scrutiny | alert only when a failing value changes
+  ansible.builtin.uri:
+    url: "https://scrutiny.{{ pve_host_domain }}/api/settings"
+    method: POST
+    body_format: json
+    body: "{{ pve_host_scrutiny_settings.json.settings | combine({'metrics': {'repeat_notifications': false}}, recursive=true) }}"
+  when: pve_host_scrutiny_settings.json.settings.metrics.repeat_notifications | default(false)
+  changed_when: true
+
 # --- Grafana Alloy: the host's journal to Loki on docker-apps (through Traefik; Loki accepts pushes only
 # from this host and docker-hw).
 - name: Alloy | Grafana apt key (checked against the pinned SHA-256)

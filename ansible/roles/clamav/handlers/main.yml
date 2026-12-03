@@ -3,3 +3,10 @@
     name: clamav-freshclam
     state: restarted
   ignore_errors: "{{ ansible_check_mode }}"
+
+# New settings (excludes) mean a new file list: drop the pass in progress, the next night starts over.
+- name: Start a new full pass
+  ansible.builtin.file:
+    path: "/var/lib/clamav-scan/{{ item }}"
+    state: absent
+  loop: [full.list, full.pos, full.stuck, full.done]

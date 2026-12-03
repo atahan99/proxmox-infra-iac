@@ -14,11 +14,12 @@ exec 9>/run/clamav-scan/lock
 flock 9 # the two scans never run at the same time
 
 opts=(--infected --max-filesize="$CLAMAV_MAX_FILESIZE" --max-scansize="$CLAMAV_MAX_SCANSIZE")
+# Excludes are find -path globs (Torrents/MAME*). clamscan only ever gets file lists, so find's prune is the
+# whole exclusion; set -f keeps the loop from expanding the globs itself.
 prune=()
-for d in $CLAMAV_EXCLUDE; do
-  opts+=(--exclude-dir="^$CLAMAV_ROOT/$d(/|\$)")
-  prune+=(-path "$CLAMAV_ROOT/$d" -o)
-done
+set -f
+for d in $CLAMAV_EXCLUDE; do prune+=(-path "$CLAMAV_ROOT/$d" -o); done
+set +f
 # --file-list is one path per line, so a path with a newline in it would be split and never scanned (an
 # easy way to hide a file). Those go to a NUL-separated side list and are scanned one by one.
 files() { # <list> [find tests...]
@@ -82,7 +83,7 @@ case $mode in
         # A detection before the cut still alerts tonight; the chunk is redone next night. A chunk that never
         # fits in one night would stall the pass forever: after 3 nights it is skipped, and that alerts too.
         grep -q ' FOUND$' "$out" && [ "$worst" -lt 1 ] && worst=1
-        read -r spos snights <"$state/full.stuck" 2>/dev/null || spos=-1 snights=0
+        read -r spos snights 2>/dev/null <"$state/full.stuck" || spos=-1 snights=0
         [ "$spos" = "$start" ] && snights=$((snights + 1)) || snights=1
         if [ "$snights" -ge 3 ]; then
           echo "ERROR: files $((start + 1))-$((start + CLAMAV_FULL_CHUNK)) did not finish in 3 nights; skipped"

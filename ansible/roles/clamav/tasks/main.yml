@@ -33,6 +33,7 @@
       CLAMAV_FULL_UNTIL={{ clamav_full_until }}
       CLAMAV_FULL_EVERY_DAYS={{ clamav_full_every_days }}
       CLAMAV_FULL_CHUNK={{ clamav_full_chunk }}
+  notify: Start a new full pass
 
 - name: Scan | ntfy sender token (root only)
   ansible.builtin.copy:
