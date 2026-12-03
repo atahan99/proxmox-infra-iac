@@ -1,10 +1,12 @@
 # ClamAV on the security LXC: scheduled, report-only scans of the USB disk, mounted read-only.
 # No clamd daemon: the signature database (~1.5 GB in RAM) is only loaded while a scan runs.
 clamav_root: /mnt/external
-# Relative to clamav_root, find -path globs without spaces. Not scanned: PBS data and host backups (binary
-# chunks), Frigate recordings, Immich (own photos), the MAME ROM sets (59,715 of 60,753 files, 2 x 85 GB of
-# zips: a full pass at 1,000 files a night never finished inside its 30 days).
-clamav_exclude: [Backups, Proxmox, FrigateNVR, Personal/Immich, lost+found, Torrents/MAME*]
+# Relative to clamav_root, find -path globs without spaces (? for one). A * also matches /, so keep each
+# pattern tied to a full folder name: a bare MAME* would skip Torrents/MAME_anything.exe too.
+# Not scanned: PBS data and host backups (binary chunks), Frigate recordings, Immich (own photos), the MAME
+# ROM sets (59,715 of 60,753 files, 2 x 85 GB of zips: a full pass at 1,000 files a night never finished
+# inside its 30 days).
+clamav_exclude: [Backups, Proxmox, FrigateNVR, Personal/Immich, lost+found, "Torrents/MAME?[0-9]*?ROMs?(*merged)"]
 clamav_days: 2 # first nightly run only: files changed in the last 2 days (later: since the last run)
 clamav_max_filesize: 100M # larger files (videos, ISOs) are skipped quickly
 clamav_max_scansize: 400M # data scanned per archive
