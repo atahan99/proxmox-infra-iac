@@ -120,6 +120,7 @@
 
       [RULES]
       IN ACCEPT -source +management -p tcp -dport 45876 -log nolog # Beszel agent (hub on docker-apps)
+      IN ACCEPT -source +management -p tcp -dport 9100 -log nolog # node_exporter (Prometheus on docker-apps)
       IN ACCEPT -source +management -p icmp -log nolog # ping
     mode: "0640"
 

@@ -104,6 +104,30 @@
   when: pve_host_scrutiny_settings.json.settings.metrics.repeat_notifications | default(false)
   changed_when: true
 
+# --- node_exporter: temperatures (CPU package and cores, NVMe), pressure stall info and CPU frequency for
+# Prometheus on docker-apps (port 9100, LAN only by the host firewall). Only these collectors: pve-exporter
+# already has CPU, memory and disk use. Without recommends: the collectors package adds smartctl timers.
+- name: Node exporter | package
+  ansible.builtin.apt:
+    name: prometheus-node-exporter
+    install_recommends: false
+
+- name: Node exporter | collectors
+  ansible.builtin.copy:
+    dest: /etc/default/prometheus-node-exporter
+    content: |
+      # Managed by Ansible (pve_host)
+      ARGS="--collector.disable-defaults --collector.hwmon --collector.pressure --collector.cpufreq"
+    mode: "0644"
+  notify: Restart node_exporter
+
+- name: Node exporter | running
+  ansible.builtin.systemd_service:
+    name: prometheus-node-exporter
+    enabled: true
+    state: started
+  ignore_errors: "{{ ansible_check_mode }}" # the package is only simulated in check mode
+
 # --- Grafana Alloy: the host's journal to Loki on docker-apps (through Traefik; Loki accepts pushes only
 # from this host and docker-hw).
 - name: Alloy | Grafana apt key (checked against the pinned SHA-256)

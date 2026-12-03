@@ -23,6 +23,7 @@ services:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - /opt/appdata/monitoring/prometheus:/prometheus
     mem_limit: 1g
+    extra_hosts: ["pve:${PVE_IP}"] # node_exporter on the host (prometheus.yml can't read env)
     networks: [monitoring] # not on proxy: only Traefik and Homepage join this network from outside
     labels:
       traefik.enable: "true"

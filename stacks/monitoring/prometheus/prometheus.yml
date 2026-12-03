@@ -18,6 +18,8 @@ scrape_configs:
       - {source_labels: [__param_target], target_label: instance}
       - {target_label: __address__, replacement: "pve-exporter:9221"}
 
+  - job_name: node # the host's node_exporter: temperatures, pressure, CPU frequency (pve_host role)
+    static_configs: [{targets: ["pve:9100"], labels: {instance: pve}}]
   - job_name: adguard
     static_configs: [{targets: ["adguard-exporter:9618"]}]
 
