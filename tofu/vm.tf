@@ -33,8 +33,8 @@ resource "proxmox_virtual_environment_vm" "vm" {
 
   memory {
     dedicated = each.value.memory
-    # A balloon device that never shrinks the guest (floating = dedicated): without one Proxmox reports the
-    # VM's host RSS, so HAOS showed 99.5% "used" with 2.5 GB free inside and fired guest-memory-high.
+    # A balloon device that never shrinks the guest (floating = dedicated), so Proxmox reads memory from inside
+    # the guest instead of the VM's host RSS. Still counts page cache: guest-memory-high skips VMs.
     floating = each.value.memory
   }
 

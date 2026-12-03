@@ -214,8 +214,9 @@ groups:
               type: threshold
               expression: B
               conditions: [{evaluator: {type: gt, params: [0.85]}}]
-      # Proxmox counts a guest's memory without its page cache, so this is real use. docker-hw thrashing at
-      # its limit (2026-11-05) stalled the whole host.
+      # LXCs only: Proxmox counts their memory without page cache, so this is real use. docker-hw thrashing at
+      # its limit (2026-11-05) stalled the whole host. Not VMs: for HAOS Proxmox has only the host RSS (no
+      # balloon) or total minus MemFree (balloon), both count the guest's cache and sit near 100% (2026-12-03).
       - uid: guest-memory-high
         title: Guest memory almost full
         condition: C
@@ -233,7 +234,7 @@ groups:
               refId: A
               instant: true
               expr: >-
-                (pve_memory_usage_bytes{id=~"(lxc|qemu)/.*"} / pve_memory_size_bytes{id=~"(lxc|qemu)/.*"})
+                (pve_memory_usage_bytes{id=~"lxc/.*"} / pve_memory_size_bytes{id=~"lxc/.*"})
                 * on(id) group_left(name) pve_guest_info
           - refId: B # only expression results reach $values
             datasourceUid: __expr__
