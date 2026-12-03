@@ -460,3 +460,65 @@ groups:
               type: threshold
               expression: B
               conditions: [{evaluator: {type: gt, params: [92]}}]
+      # Containers in trouble, from docker-health on docker-apps and docker-hw (docker_engine role): a line per
+      # unhealthy container every minute, a line per restart. Before, only Traefik's 5xx caught a sick app, and
+      # nothing caught one without a web route (exporters, workers, init jobs). Kasm isn't covered (no Alloy).
+      - uid: container-unhealthy
+        title: Container unhealthy
+        condition: C
+        noDataState: OK # healthy = no matching log lines
+        execErrState: Error
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.name }} on {{ $labels.host }} is unhealthy: its healthcheck keeps failing (docker inspect {{ $labels.name }})"
+        data:
+          - refId: A
+            datasourceUid: loki
+            relativeTimeRange: {from: 300, to: 0}
+            model:
+              refId: A
+              queryType: instant
+              # The line filter first: regexp keeps lines it doesn't match, without the name label.
+              expr: >-
+                sum by (host, name) (count_over_time({unit="docker-health.service"}
+                |= "unhealthy: " | regexp `^unhealthy: (?P<name>\S+)` [5m]))
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, reducer: last, expression: A}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: gt, params: [0]}}]
+      - uid: container-restart-loop
+        title: Container restarting
+        condition: C
+        noDataState: OK # healthy = no matching log lines
+        execErrState: Error
+        for: 0s
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.name }} on {{ $labels.host }} restarted {{ $values.B.Value }} times in 15 min (crash loop: docker logs {{ $labels.name }})"
+        data:
+          - refId: A
+            datasourceUid: loki
+            relativeTimeRange: {from: 900, to: 0}
+            model:
+              refId: A
+              queryType: instant
+              expr: >-
+                sum by (host, name) (count_over_time({unit="docker-health.service"}
+                |= "restarted: " | regexp `^restarted: (?P<name>\S+)` [15m]))
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, reducer: last, expression: A}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: gt, params: [2]}}]

@@ -35,6 +35,7 @@
       vars:
         docker_engine_no_new_privileges: false # workspace images may use sudo
         docker_engine_prune_unused: false # idle workspace images have no container; kasm prunes untagged ones
+        docker_engine_health_watch: false # no Alloy on kasm: the lines would reach nobody
     - kasm
 
 - name: ClamAV (scheduled, read-only scans of the USB disk)

@@ -6,3 +6,6 @@ docker_engine_no_new_privileges: true
 # version in use stays (old ones filled docker-apps to 100% on 2026-11-17 and Dockhand's deploys failed).
 # Kasm turns it off: idle workspace images have no container but must stay.
 docker_engine_prune_unused: true
+# docker-health: a journal line per unhealthy or restarted container, which Alloy ships to Loki and Grafana
+# alerts on. Kasm turns it off: it has no Alloy, so the lines would reach nobody.
+docker_engine_health_watch: true

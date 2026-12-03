@@ -86,3 +86,42 @@
     daemon_reload: true
   when: docker_engine_prune_unused
   ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Health | watcher script (unhealthy or restarted containers to the journal)
+  ansible.builtin.copy:
+    src: docker-health
+    dest: /usr/local/sbin/docker-health
+    mode: "0755"
+  when: docker_engine_health_watch
+  notify: Restart docker-health
+
+- name: Health | watcher service
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/docker-health.service
+    content: |
+      # Managed by Ansible (docker_engine)
+      [Unit]
+      Description=Log unhealthy and restarted containers for Grafana's alerts
+      After=docker.service
+      Requires=docker.service
+
+      [Service]
+      ExecStart=/usr/local/sbin/docker-health
+      Restart=always
+      RestartSec=30
+      Nice=10
+
+      [Install]
+      WantedBy=multi-user.target
+    mode: "0644"
+  when: docker_engine_health_watch
+  notify: Restart docker-health
+
+- name: Health | watcher running
+  ansible.builtin.systemd_service:
+    name: docker-health
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: docker_engine_health_watch
+  ignore_errors: "{{ ansible_check_mode }}" # the unit is only simulated in check mode

@@ -1,0 +1,20 @@
+#!/bin/bash
+# Managed by Ansible (docker_engine). Every minute, one journal line per container in trouble, for Grafana to
+# alert on (Loki: unit="docker-health.service"). Quiet while all is well.
+#   unhealthy: <name>   Docker marked it unhealthy (its healthcheck keeps failing)
+#   restarted: <name>   one line per restart Docker did since the last pass (a crash loop shows several)
+# No set -e: a failed docker call (a container removed mid-pass, the daemon restarting) must not end the loop.
+set -uo pipefail
+declare -A seen # name -> RestartCount at the last pass; a recreated container starts again at 0
+
+while :; do
+  while read -r name count health; do
+    name=${name#/}
+    [ "$health" != unhealthy ] || echo "unhealthy: $name"
+    prev=${seen[$name]:-$count} # first sight: nothing to compare yet
+    for ((i = prev; i < count && i < prev + 10; i++)); do echo "restarted: $name"; done
+    seen[$name]=$count
+  done < <(docker ps -aq | xargs -r docker inspect 2>/dev/null \
+    -f '{{.Name}} {{.RestartCount}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}')
+  sleep "${DOCKER_HEALTH_INTERVAL:-60}"
+done
