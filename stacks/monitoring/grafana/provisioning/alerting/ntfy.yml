@@ -430,3 +430,33 @@ groups:
               type: threshold
               expression: B
               conditions: [{evaluator: {type: gt, params: [79]}}]
+      # Sensor 2 (temp3) is the drive's hot spot and has no limit of its own (Samsung 980: composite only, warning
+      # 82). It runs 11-13 C above the composite: 82-86 C on a normal day (2026-12-03), 97 C on 2026-11-23 with
+      # the composite at 80. Above 92 = about where the composite reaches its warning.
+      - uid: host-nvme-sensor2-hot
+        title: NVMe hot spot
+        condition: C
+        noDataState: OK # host or exporter down: scrape-down and Gatus cover that
+        execErrState: Error
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "NVMe sensor 2 (hot spot) at {{ humanize $values.B.Value }} °C for 10 min (normally composite + 11-13)"
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              expr: 'max(node_hwmon_temp_celsius{chip=~"nvme.*", sensor="temp3"})'
+          - refId: B # only expression results reach $values
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, reducer: last, expression: A}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: gt, params: [92]}}]
