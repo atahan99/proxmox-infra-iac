@@ -58,3 +58,64 @@
             label: "{{ item }}"
           changed_when: true
           no_log: true # the request carries the session token
+
+        - name: API | systems and alerts after the adds
+          ansible.builtin.uri:
+            url: "http://{{ beszel_config_ip.stdout }}:8090/api/collections/{{ item }}/records?perPage=500"
+            headers: {Authorization: "{{ beszel_config_login.json.token }}"}
+          loop: [systems, alerts, user_settings]
+          register: beszel_config_records
+          no_log: true
+          check_mode: false
+
+        - name: Alerts | wanted (one per alert and system)
+          ansible.builtin.set_fact:
+            beszel_config_wanted: >-
+              {{ beszel_config_wanted | default([]) + [{'name': item.1.name, 'value': item.1.value, 'min': item.1.min,
+              'system': item.0.id, 'system_name': item.0.name}] }}
+          loop: "{{ beszel_config_records.results[0].json['items'] | product(beszel_config_alerts) | list }}"
+          loop_control:
+            label: "{{ item.0.name }} {{ item.1.name }}"
+          when: item.0.name in (item.1.systems | default(beszel_config_hosts))
+
+        - name: Alerts | add the missing ones, update changed thresholds
+          ansible.builtin.uri:
+            url: >-
+              http://{{ beszel_config_ip.stdout }}:8090/api/collections/alerts/records{{
+              '/' ~ beszel_config_have.id if beszel_config_have else '' }}
+            method: "{{ 'PATCH' if beszel_config_have else 'POST' }}"
+            headers: {Authorization: "{{ beszel_config_login.json.token }}"}
+            body_format: json
+            body:
+              user: "{{ beszel_config_login.json.record.id }}"
+              system: "{{ item.system }}"
+              name: "{{ item.name }}"
+              value: "{{ item.value }}"
+              min: "{{ item.min }}"
+          vars:
+            beszel_config_have: >-
+              {{ beszel_config_records.results[1].json['items'] | selectattr('system', 'eq', item.system)
+              | selectattr('name', 'eq', item.name) | first | default({}) }}
+          loop: "{{ beszel_config_wanted | default([]) }}"
+          loop_control:
+            label: "{{ item.system_name }} {{ item.name }} > {{ item.value }} for {{ item.min }} min"
+          when: not beszel_config_have or beszel_config_have.value != item.value or beszel_config_have.min != item.min
+          changed_when: true
+          no_log: true # the request carries the session token
+
+        - name: Alerts | sent to ntfy as well as email (Beszel's SMTP is off)
+          ansible.builtin.uri:
+            url: >-
+              http://{{ beszel_config_ip.stdout }}:8090/api/collections/user_settings/records{{
+              '/' ~ beszel_config_settings.id if beszel_config_settings else '' }}
+            method: "{{ 'PATCH' if beszel_config_settings else 'POST' }}"
+            headers: {Authorization: "{{ beszel_config_login.json.token }}"}
+            body_format: json
+            body:
+              user: "{{ beszel_config_login.json.record.id }}"
+              settings: "{{ (beszel_config_settings.settings | default({})) | combine({'webhooks': [beszel_config_ntfy_url]}) }}"
+          vars:
+            beszel_config_settings: "{{ beszel_config_records.results[2].json['items'] | first | default({}) }}"
+          when: (beszel_config_settings.settings | default({})).webhooks | default([]) != [beszel_config_ntfy_url]
+          changed_when: true
+          no_log: true # the request carries the session token and the ntfy token

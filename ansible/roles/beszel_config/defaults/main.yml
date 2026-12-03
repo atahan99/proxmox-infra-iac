@@ -6,3 +6,13 @@ beszel_config_user: "{{ core_stacks_authelia_email }}" # the hub login is made w
 beszel_config_password: "{{ lookup('pipe', 'pass-cli item view pass://Homelab/beszel/password') }}"
 # Dockhand deploys the hub a few minutes after `make apps` on a fresh install: wait this long for it.
 beszel_config_wait_retries: 60
+# Alerts, set through the API on the systems above (added if missing, value/min updated if changed; never
+# removed). Only what Grafana doesn't already watch: memory, disk, temperature and guest status are there.
+# value = threshold (% for CPU and CPUIOWait), min = minutes it must last. systems: default every host above.
+beszel_config_alerts:
+  - {name: SystemdFailed, value: 0, min: 5} # a failed unit on any LXC or the host (LXC jobs have no ntfy hook)
+  - {name: CPU, value: 90, min: 10} # a guest pinning its cores (Frigate, Kasm and clamscan have before)
+  - {name: CPUIOWait, value: 20, min: 10, systems: [pve]} # disks stalling: NVMe throttling, the USB disk
+  - {name: ContainerHealth, value: 0, min: 5, systems: [kasm]} # Kasm only: docker-health covers the others
+# Beszel's alerts go to ntfy (its own write-only sender token). Its SMTP is off, so email alone reached nobody.
+beszel_config_ntfy_url: "ntfy://:{{ lookup('pipe', 'pass-cli item view pass://Homelab/ntfy/token_beszel') }}@ntfy/homelab-infra?scheme=http"
