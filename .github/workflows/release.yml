@@ -11,10 +11,8 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: release
-  cancel-in-progress: false
-
+# No concurrency group: it keeps one pending run and cancels the rest, so when CI runs finished out of order
+# the newest commit's release was dropped (2026-12-03). Runs may overlap: the push is fast-forward only.
 jobs:
   release:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
@@ -36,4 +34,8 @@ jobs:
           if git merge-base --is-ancestor "$SHA" origin/deploy; then
             echo "deploy already contains $SHA"; exit 0
           fi
-          git push origin "$SHA:refs/heads/deploy"
+          # Rejected only if a newer run pushed first; then deploy must already contain this commit.
+          git push origin "$SHA:refs/heads/deploy" || {
+            git fetch -q origin deploy && git merge-base --is-ancestor "$SHA" origin/deploy &&
+              echo "a newer run already shipped past $SHA"
+          }
