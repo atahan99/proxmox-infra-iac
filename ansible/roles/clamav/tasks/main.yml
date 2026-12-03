@@ -12,6 +12,21 @@
   ignore_errors: "{{ ansible_check_mode }}" # the package is only simulated in check mode
   notify: Restart freshclam
 
+# Debian also ships a daily one-shot updater. Both started at boot on 2026-11-30: the one-shot held the log
+# file's lock and the daemon died ("Failed to lock the log file") and stayed down. One updater: the daemon.
+- name: Signatures | no second updater (Debian's daily freshclam-once timer)
+  ansible.builtin.systemd_service:
+    name: clamav-freshclam-once.timer
+    enabled: false
+    masked: true
+    state: stopped
+  failed_when: false # absent in older packages
+
+- name: Signatures | clear the stopped timer's failed state (Beszel alerts on failed units)
+  ansible.builtin.command: systemctl reset-failed clamav-freshclam-once.timer
+  changed_when: false
+  failed_when: false # not failed: nothing to clear
+
 - name: Signatures | freshclam running
   ansible.builtin.systemd_service:
     name: clamav-freshclam
