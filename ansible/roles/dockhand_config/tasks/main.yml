@@ -260,3 +260,51 @@
   when: "'Authelia' not in (dockhand_config_oidc.json | map(attribute='name'))"
   changed_when: true
   no_log: true
+
+# Grafana reads its alert rules only at start, and Dockhand doesn't restart it for a changed rule file.
+- name: Grafana | reload script for changed alert rules
+  ansible.builtin.copy:
+    src: grafana-rules-reload
+    dest: /usr/local/sbin/grafana-rules-reload
+    mode: "0755"
+
+- name: Grafana | rule reload units (every 5 min, like Dockhand's git sync)
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    content: "{{ item.content }}"
+    mode: "0644"
+  loop:
+    - name: grafana-rules-reload.service
+      content: |
+        # Managed by Ansible (dockhand_config)
+        [Unit]
+        Description=Reload Grafana's alert rules when Dockhand changed them
+        After=docker.service
+        Requires=docker.service
+
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/grafana-rules-reload
+        StateDirectory=grafana-rules-reload
+    - name: grafana-rules-reload.timer
+      content: |
+        # Managed by Ansible (dockhand_config)
+        [Unit]
+        Description=Reload Grafana's alert rules when Dockhand changed them
+
+        [Timer]
+        OnCalendar=*:0/5
+        Persistent=true
+
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Grafana | rule reload timer enabled
+  ansible.builtin.systemd_service:
+    name: grafana-rules-reload.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}" # the units are only simulated in check mode

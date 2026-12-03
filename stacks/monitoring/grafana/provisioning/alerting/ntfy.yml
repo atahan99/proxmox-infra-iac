@@ -278,3 +278,97 @@ groups:
               type: threshold
               expression: B
               conditions: [{evaluator: {type: gt, params: [0]}}]
+      # A watchdog or panic reboot (ADR 12) is otherwise silent: the host is back before anyone looks. Fires
+      # once per boot, for the first 30 min; a planned reboot fires too.
+      - uid: host-rebooted
+        title: Host rebooted
+        condition: C
+        noDataState: OK # no data while the host (and Prometheus with it) is down
+        execErrState: Error
+        for: 0s
+        labels: {severity: warning}
+        annotations:
+          summary: >-
+            The Proxmox host booted {{ humanizeDuration $values.B.Value }} ago. If nobody rebooted it: panic text
+            in /sys/fs/pstore, the last boot in journalctl -b -1 -e (or Loki, host=pve)
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: {from: 300, to: 0}
+            model: {refId: A, instant: true, expr: 'pve_uptime_seconds{id="node/pve"}'}
+          - refId: B # only expression results reach $values
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, reducer: last, expression: A}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: lt, params: [1800]}}]
+      # The host's kernel log has every OOM kill, the LXCs' and their containers' too (one kernel). docker-hw
+      # thrashing at its limit (2026-11-05) stalled the whole host.
+      - uid: host-oom-kill
+        title: Process killed for memory
+        condition: C
+        noDataState: OK # healthy = no matching log lines
+        execErrState: Error
+        for: 0s
+        labels: {severity: warning}
+        annotations:
+          summary: >-
+            {{ $values.B.Value }} out-of-memory kill line(s) in the host's kernel log in 15 min (Logs dashboard:
+            {host="pve"} |~ "(?i)killed process")
+        data:
+          - refId: A
+            datasourceUid: loki
+            relativeTimeRange: {from: 900, to: 0}
+            model:
+              refId: A
+              queryType: instant
+              expr: >-
+                sum(count_over_time({host="pve"}
+                |~ `(?i)(out of memory: killed process|oom-kill:|memory cgroup out of memory)` [15m]))
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, reducer: last, expression: A}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: gt, params: [0]}}]
+      # Disk errors in the kernel log: the NVMe (media_errors=3, runs hot) and the USB disk. Scrutiny sees SMART
+      # once a day; these lines come the moment I/O fails. None in the week before 2026-12-03.
+      - uid: host-disk-errors
+        title: Disk I/O errors
+        condition: C
+        noDataState: OK # healthy = no matching log lines
+        execErrState: Error
+        for: 0s
+        labels: {severity: critical}
+        annotations:
+          summary: >-
+            {{ $values.B.Value }} disk error line(s) in the host's kernel log in 15 min (Logs dashboard:
+            {host="pve"} |~ "(?i)(i/o error|nvme)")
+        data:
+          - refId: A
+            datasourceUid: loki
+            relativeTimeRange: {from: 900, to: 0}
+            model:
+              refId: A
+              queryType: instant
+              expr: >-
+                sum(count_over_time({host="pve"}
+                |~ `(?i)(i/o error|nvme\w*: .*(timeout|reset|controller is down|failed)|critical medium error|ext4-fs error|buffer i/o error|blk_update_request)` [15m]))
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, reducer: last, expression: A}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: gt, params: [0]}}]

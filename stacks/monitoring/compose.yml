@@ -29,6 +29,9 @@ services:
       traefik.docker.network: monitoring
       traefik.http.routers.prometheus.rule: Host(`prometheus.${DOMAIN}`)
       traefik.http.routers.prometheus.middlewares: authelia@file
+      # Gatus on the RPi3 checks this one path without a login (LAN and Tailscale only); longer rule wins.
+      traefik.http.routers.prometheus-health.rule: Host(`prometheus.${DOMAIN}`) && Path(`/-/healthy`)
+      traefik.http.routers.prometheus-health.middlewares: lan-tailscale@file
       traefik.http.services.prometheus.loadbalancer.server.port: "9090"
 
   grafana:
@@ -72,6 +75,9 @@ services:
       traefik.enable: "true"
       traefik.http.routers.grafana.rule: Host(`grafana.${DOMAIN}`)
       traefik.http.routers.grafana.middlewares: authelia@file
+      # Gatus on the RPi3 checks this one path without a login (LAN and Tailscale only); longer rule wins.
+      traefik.http.routers.grafana-health.rule: Host(`grafana.${DOMAIN}`) && Path(`/api/health`)
+      traefik.http.routers.grafana-health.middlewares: lan-tailscale@file
       traefik.http.services.grafana.loadbalancer.server.port: "3000"
 
   loki:

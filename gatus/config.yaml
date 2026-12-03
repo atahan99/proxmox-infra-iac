@@ -154,6 +154,46 @@ endpoints:
       - "[STATUS] == any(302, 401)"
     alerts:
       - type: ntfy
+  # The alerting chain on the server: when Grafana, Prometheus or ntfy is down, every Grafana alert goes
+  # quiet. Their health paths skip Authelia for the LAN only (Traefik routers *-health).
+  - name: Grafana (alerting)
+    group: Monitoring
+    interval: 60s
+    url: "https://${HOMELAB_LAN_PREFIX}.122/api/health" # Traefik directly: the Pi does not resolve the local names
+    client:
+      insecure: true # by IP, so the certificate name does not match
+    headers:
+      Host: grafana.${HOMELAB_DOMAIN}
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].database == ok"
+    alerts:
+      - type: ntfy
+  - name: Prometheus (metrics)
+    group: Monitoring
+    interval: 60s
+    url: "https://${HOMELAB_LAN_PREFIX}.122/-/healthy"
+    client:
+      insecure: true
+    headers:
+      Host: prometheus.${HOMELAB_DOMAIN}
+    conditions:
+      - "[STATUS] == 200"
+    alerts:
+      - type: ntfy
+  - name: ntfy (phone alerts)
+    group: Monitoring
+    interval: 60s
+    url: "https://${HOMELAB_LAN_PREFIX}.122/v1/health"
+    client:
+      insecure: true
+    headers:
+      Host: ntfy.${HOMELAB_DOMAIN}
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].healthy == true"
+    alerts:
+      - type: ntfy
   - name: Home Assistant
     group: Server
     interval: 60s

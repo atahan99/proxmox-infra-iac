@@ -1,0 +1,18 @@
+#!/bin/bash
+# Managed by Ansible (dockhand_config). Dockhand updates a stack's mounted files without restarting the
+# container when compose.yml is unchanged, and Grafana reads alert provisioning only at start: a rule change
+# from git did nothing until the next restart (2026-11-24, 2026-12-03). Reload when the files change.
+set -euo pipefail
+dir=/opt/dockhand/stacks/docker-apps/monitoring/grafana/provisioning/alerting
+state=/var/lib/grafana-rules-reload/hash # StateDirectory=
+
+new=$(cd "$dir" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+[ "$new" != "$(cat "$state" 2>/dev/null)" ] || exit 0
+# Admin login from the container's own env (GF_SECURITY_ADMIN_*), so it never leaves the container.
+# shellcheck disable=SC2016 # expanded inside the container
+docker exec grafana sh -c 'wget -qO- --post-data= \
+  --header="Authorization: Basic $(printf %s "$GF_SECURITY_ADMIN_USER:$GF_SECURITY_ADMIN_PASSWORD" | base64)" \
+  http://localhost:3000/api/admin/provisioning/alerting/reload'
+echo
+echo "$new" >"$state" # only after a good reload: a failed one is retried on the next run
+echo "alert rules reloaded"
