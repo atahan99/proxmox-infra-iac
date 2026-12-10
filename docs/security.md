@@ -120,7 +120,8 @@ Supply chain:
   and GitHub vulnerability alerts.
 - Apt signing keys (Docker, Tailscale, Plex) and the HAOS image are checked against pinned SHA-256 sums;
   LXC templates against Proxmox's signed index.
-- Dockhand can scan images (Grype/Trivy). That is a setting in its UI; nothing in this repo turns it on.
+- Dockhand scans images with Grype and Trivy. It is switched on by hand per environment (Settings →
+  Environments → Security); the role does not set it yet, so a rebuild needs that click again.
 - ClamAV runs on its own LXC with the USB disk read-only, so a scanner exploit can't change files. It
   skips `Backups`, `Proxmox`, `FrigateNVR`, `Personal/Immich`, `lost+found`, the MAME ROM sets in
   `Torrents` and files over 100 MB, never moves or deletes
