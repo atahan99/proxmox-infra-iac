@@ -1,5 +1,7 @@
 # 1: OpenTofu, with encrypted state in the repo
 
+**Status.** Accepted (2026-10-10).
+
 **Decision.** OpenTofu creates the guests through `bpg/proxmox`. Its state is committed, encrypted with
 `pbkdf2` + `aes_gcm`, one workspace per environment. `enforced = true` makes OpenTofu refuse to write
 plaintext state or plans, and `make lint` fails on any `*.tfstate` without `encrypted_data`.

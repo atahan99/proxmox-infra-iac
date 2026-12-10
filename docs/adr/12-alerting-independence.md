@@ -1,6 +1,6 @@
 # 12: Alerts and access that survive the host
 
-**Status.** Partly accepted (the hang recovery, 2026-11-24), the rest proposed.
+**Status.** Partly accepted (the hang recovery, 2026-11-24), the rest proposed (2026-11-24).
 
 **Decision.** Accepted, in `ansible/roles/pve_host`: a hang reboots the host and leaves evidence. The
 chipset watchdog (`iTCO_wdt`) is pinged by systemd (`RuntimeWatchdogSec=30s`); `kernel.panic=10`,

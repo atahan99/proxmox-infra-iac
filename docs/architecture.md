@@ -54,7 +54,7 @@ host numbers and assumes a /24.
 | 990 | iac-test | Debian 13 | .90 | 2 / 6 GB / 50 GB | Lab only, throwaway ([lab-testing.md](runbooks/lab-testing.md)) |
 
 Boot order: adguard-primary, pbs, nas + tailscale, docker-apps, docker-hw + HAOS, plex, kasm + security + meshmon.
-adguard-primary, pbs and HAOS have deletion protection.
+Every prod guest that holds state has deletion protection (`protection = true` in `tofu/prod.tfvars`).
 
 ## Layers
 
@@ -185,14 +185,14 @@ Alloy on docker-apps, docker-hw and the host ships container logs and journals t
 searches them and alerts on errors; Dozzle tails one container live. Prometheus keeps 30 days of metrics.
 Docker keeps 3 × 10 MB of local logs per container.
 
-All alerts go to a self-hosted ntfy, which the phone reaches over Tailscale. Each sender has its own
+All alerts go to a self-hosted ntfy, which the phone reaches over Tailscale. Each sender (Grafana, Scrutiny, ClamAV, the Proxmox host, PBS, Beszel) has its own
 write-only token for `homelab-*`, so one can be revoked alone.
 
 | Topic | Senders |
 |---|---|
 | `homelab-critical` | Grafana critical alerts, Scrutiny disk failures. Overrides Do Not Disturb on the phone |
 | `homelab-security` | ClamAV detections and failed scans |
-| `homelab-infra` | Grafana warnings; Proxmox and PBS warnings and errors (failed backup, GC, verify, prune); stale backups; the weekly pending-upgrades list |
+| `homelab-infra` | Grafana warnings, among them a container on docker-apps or docker-hw that is unhealthy for 5 minutes or restarts 3 times in 15 minutes; Beszel (a failed systemd unit, CPU over 90% for 10 minutes, I/O wait over 20% on the host, an unhealthy container on kasm); Proxmox and PBS warnings and errors (failed backup, GC, verify, prune); stale backups; the weekly pending-upgrades list |
 | `homelab-personal` | changedetection, Wallos (set in each app's UI) |
 
 Gatus on the RPi3 watches DNS, the network gear and the server from outside. It alerts through ntfy.sh on

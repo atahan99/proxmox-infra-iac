@@ -12,7 +12,9 @@
   secrets are generated on docker-apps; Proxmox, PBS and Immich keep a copy of their own secret. Proxmox and
   PBS keep `root@pam`, reachable on their direct address without Authelia.
 - The server only connects out: Dockhand pulls from GitHub, Renovate and CI run on GitHub. GitHub holds no
-  credentials for the server; its one deploy key can only move `deploy`.
+  credentials for the server. Its one deploy key has write access to the repo: the rulesets let it move
+  `deploy` and don't stop a normal push to `main` or to a new branch (`main` only blocks deletion and force
+  pushes). Only jobs on `main` can read it (next point).
 - A push to `main` ships only after CI passes on it: the release workflow (or `make release`) moves `deploy`.
   Its deploy key sits in the `release` environment, which only jobs on `main` can use
   ([ADR 4](adr/4-pull-based-deploys.md)).
@@ -87,7 +89,7 @@ Every item and field in the vault, and how to create each, is in
 | GitHub token (Forgejo mirror) | All your repos, contents read-only | 1 year at most |
 | Forgejo token (Gitea Mirror) | Your Forgejo repos, read and write | On suspicion; new on every rebuild |
 | Renovate app | This repo | Uninstall to revoke |
-| ntfy sender tokens (Grafana, Scrutiny, ClamAV, Proxmox host, PBS) | Write-only on `homelab-*`, one per sender | Per sender |
+| ntfy sender tokens (Grafana, Scrutiny, ClamAV, Proxmox host, PBS, Beszel) | Write-only on `homelab-*`, one per sender | Per sender |
 | Hawser tokens | Full Docker API on docker-hw or kasm, over TLS | On suspicion, both sides |
 | Dozzle agent certificate | Reads docker-hw's container logs (mutual TLS) | On suspicion |
 | Frigate RTSP login | Camera streams | On suspicion; update HA too |
@@ -110,14 +112,18 @@ Supply chain:
 
 - Actions pinned by SHA; linters pinned in `requirements-ci.txt`; gitleaks, OpenTofu and Trivy versions
   pinned in `ci.yml` and bumped by Renovate. The gitleaks and Trivy downloads are checksum-verified.
-- Renovate waits 3 days after a release where the registry publishes a release date (ghcr, lscr and the
-  Forgejo registry don't, so their updates come at once: [ADR 11](adr/11-auto-merge-boundary.md)), pins image digests, and raises OSV and GitHub vulnerability
-  alerts.
+- Renovate waits 3 days after a release, but only where the registry publishes a release date
+  (`minimumReleaseAgeBehaviour: "timestamp-optional"`). ghcr, lscr and the Forgejo registry don't, so their
+  updates get no wait. For that reason the images that can take over a host (Hawser, Dockhand,
+  socket-proxy, Traefik, Authelia, code-server, Frigate, Immich) never auto-merge: their PRs wait for a
+  manual merge ([ADR 11](adr/11-auto-merge-boundary.md)). Renovate also pins image digests and raises OSV
+  and GitHub vulnerability alerts.
 - Apt signing keys (Docker, Tailscale, Plex) and the HAOS image are checked against pinned SHA-256 sums;
   LXC templates against Proxmox's signed index.
-- Dockhand scans running images (Grype/Trivy).
+- Dockhand can scan images (Grype/Trivy). That is a setting in its UI; nothing in this repo turns it on.
 - ClamAV runs on its own LXC with the USB disk read-only, so a scanner exploit can't change files. It
-  skips `Backups`, `Proxmox`, `FrigateNVR`, `Personal/Immich` and files over 100 MB, never moves or deletes
+  skips `Backups`, `Proxmox`, `FrigateNVR`, `Personal/Immich`, `lost+found`, the MAME ROM sets in
+  `Torrents` and files over 100 MB, never moves or deletes
   anything, and runs on idle CPU time only (at most one core) with 2 GB RAM. Detections go to ntfy `homelab-security`.
 
 ## Accepted trade-offs
