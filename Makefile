@@ -13,7 +13,10 @@ PLAYBOOK = $(RUN) ansible-playbook -i ansible/inventory/$(ENV).yml
 host-check: login
 	$(PLAYBOOK) ansible/playbooks/pve-host.yml --check --diff
 
+# Always the real host, whatever ENV is (lab.yml has it too): so always CONFIRM=yes.
 host: login
+	@[ "$(CONFIRM)" = yes ] || \
+	  { echo "refusing $@ without CONFIRM=yes: it changes the real Proxmox host, with any ENV"; exit 1; }
 	$(PLAYBOOK) ansible/playbooks/pve-host.yml --diff
 
 # Guests: OpenTofu creates them, then Ansible adds the root-only config (restarts changed CTs).
@@ -85,6 +88,7 @@ lint: leak-check
 	zizmor -q .github/workflows
 	stacks/check.sh
 	ansible-lint ansible/
+	python3 ansible/roles/core_stacks/filter_plugins/qbittorrent.py >/dev/null # its self-test
 	tofu fmt -check -recursive tofu
 	tofu -chdir=tofu init -input=false -backend=false >/dev/null
 	tofu -chdir=tofu validate
@@ -98,7 +102,7 @@ ha-check:
 	homeassistant/check.sh
 
 # git -> Home Assistant (VM 102) via the Terminal & SSH add-on; restarts HA.
-ha-deploy: login
+ha-deploy: ha-check login
 	$(RUN) homeassistant/deploy.sh
 
 # git -> Gatus on the RPi3 (outside the server: it alerts through ntfy.sh when the server is down).

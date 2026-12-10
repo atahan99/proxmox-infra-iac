@@ -1,4 +1,6 @@
-# ENV=lab: the real host (check mode only) + the throwaway test CT.
+# ENV=lab: the real host + the throwaway test CT. `pve` here is the real Proxmox host, and nothing in this
+# file makes it read-only: `make host` changes it (so it needs CONFIRM=yes, with any ENV), and `make guests`
+# runs guests.yml on it, where lxc_devices only touches the containers listed below (CT 990).
 all:
   vars:
     ansible_user: root
