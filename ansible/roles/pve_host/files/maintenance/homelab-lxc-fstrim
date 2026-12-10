@@ -2,6 +2,16 @@
 # Managed by Ansible (pve_host). LXC volumes on LVM-thin are never trimmed by the
 # host's fstrim.timer; give the freed blocks back to the thin pool weekly.
 set -u
-for id in $(pct list | awk 'NR > 1 && $2 == "running" { print $1 }'); do
-  echo "CT $id: $(pct fstrim "$id" 2>&1 | tail -n 1)"
+list=$(pct list) || exit 1
+rc=0
+for id in $(echo "$list" | awk 'NR > 1 && $2 == "running" { print $1 }'); do
+  if out=$(pct fstrim "$id" 2>&1); then
+    echo "CT $id: $(echo "$out" | tail -n 1)"
+  elif pct status "$id" 2>/dev/null | grep running >/dev/null; then
+    echo "CT $id: FAILED: $out" >&2
+    rc=1
+  else
+    echo "CT $id: skipped (stopped since the list)" # not a failure
+  fi
 done
+exit $rc # after trying every CT, so the failure unit reports it
