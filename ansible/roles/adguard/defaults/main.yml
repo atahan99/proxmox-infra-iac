@@ -1,7 +1,7 @@
 # Renovate moves the versions only. The hashes are pinned here, so its PR fails closed on apply (the
 # download no longer matches) until the new release's SHA-256 is copied in by hand.
 # renovate: datasource=github-releases depName=AdguardTeam/AdGuardHome
-adguard_version: v0.107.80
+adguard_version: v1.0.2
 adguard_sha256: 28593bc761d71469abdbc6f39ca42cbed763ec92b63082c729177b037ed51d18
 # renovate: datasource=github-releases depName=bakito/adguardhome-sync
 adguard_sync_version: "0.10.2"
