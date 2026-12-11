@@ -2,7 +2,7 @@
 # download no longer matches) until the new release's SHA-256 is copied in by hand.
 # renovate: datasource=github-releases depName=AdguardTeam/AdGuardHome
 adguard_version: v0.107.80
-adguard_sha256: c48f4a43000665484c5ec28177de11a004759b620dae8f77b2aabefc9ef3687f
+adguard_sha256: 28593bc761d71469abdbc6f39ca42cbed763ec92b63082c729177b037ed51d18
 # renovate: datasource=github-releases depName=bakito/adguardhome-sync
 adguard_sync_version: "0.9.0"
 adguard_sync_sha256: 45b70be55e4fb32c9c29745d32bc7545abb3594b554664c9dbdaa5299be00da7
