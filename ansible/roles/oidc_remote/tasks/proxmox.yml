@@ -17,13 +17,14 @@
   changed_when: true
   no_log: true
 
+# The ACL check is for the admin role on / itself (the JSON keys come sorted), not for any entry of the user.
 # No grep -q: an early exit would break the producer's pipe under pipefail.
 - name: Proxmox | your user, Administrator on everything
   ansible.builtin.shell: |
     set -eo pipefail
     u='{{ oidc_remote_user }}@authelia'
     pveum user list --output-format json | grep "\"userid\":\"$u\"" >/dev/null || { pveum user add "$u" --comment Authelia; echo changed; }
-    pveum acl list --output-format json | grep "\"ugid\":\"$u\"" >/dev/null || { pveum acl modify / --users "$u" --roles Administrator; echo changed; }
+    pveum acl list --output-format json | grep "\"path\":\"/\",\"propagate\":[01],\"roleid\":\"Administrator\",\"type\":\"user\",\"ugid\":\"$u\"" >/dev/null || { pveum acl modify / --users "$u" --roles Administrator; echo changed; }
   args:
     executable: /bin/bash
   delegate_to: "{{ groups['pve_hosts'][0] }}"
