@@ -19,8 +19,11 @@ variable "dns_vip" {
 
 variable "ssh_public_keys" {
   type        = list(string)
-  description = "Root authorized_keys for every LXC (the Mac's key)."
-  default     = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKRIGv3fe6IIGbX6t07MTKAQPkmd31Qlnx6MQe+RPlKx mac-homelab"]
+  description = "Root authorized_keys a new LXC starts with (Ansible keeps the list after that: ssh_authorized_keys)."
+  default = [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKRIGv3fe6IIGbX6t07MTKAQPkmd31Qlnx6MQe+RPlKx mac-homelab",
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGSSUE/quNf3GLnmW3OpcG139oMtA4EBs7SFWjvLS4DV windows-homelab",
+  ]
 }
 
 # One entry per LXC, keyed by hostname.

@@ -1,12 +1,11 @@
 # Every LXC: SSH key, timezone, unattended upgrades, key-only SSH, Beszel agent.
 
+# The whole file, so a key removed from the list stops working here too.
 - name: SSH | operator keys for root
-  ansible.builtin.lineinfile:
-    path: /root/.ssh/authorized_keys
-    line: "{{ item }}"
-    create: true
+  ansible.builtin.copy:
+    content: "{{ ssh_authorized_keys | join('\n') }}\n"
+    dest: /root/.ssh/authorized_keys
     mode: "0600"
-  loop: "{{ ssh_authorized_keys }}"
 
 - name: Time | timezone
   ansible.builtin.file:
