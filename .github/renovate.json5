@@ -112,9 +112,9 @@
       groupName: "dozzle",
     },
     {
-      description: "linuxserver's old Ubuntu-based tags (20.04.1…) sort above the real 5.x versions",
+      description: "linuxserver's old tags (14.3.9, 20.04.1…) sort above the real 5.x versions",
       matchPackageNames: ["lscr.io/linuxserver/qbittorrent"],
-      allowedVersions: "<20",
+      allowedVersions: "<14",
     },
     {
       description: "CI Python: ansible-core 2.21 supports up to 3.14. Lift when ansible-core supports 3.15",
