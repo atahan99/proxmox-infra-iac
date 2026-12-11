@@ -45,8 +45,8 @@ pve_host_monitoring_tokens: [exporter, homepage]
 # Renovate moves the version only: update the hash in its PR by hand. With the old hash the host keeps the
 # old binary (it still matches) and a fresh host fails the download: never an unchecked one.
 # renovate: datasource=github-releases depName=AnalogJ/scrutiny
-pve_host_scrutiny_version: "0.9.5"
-pve_host_scrutiny_sha256: a7745fe3d4282857be07089298a4fa29b1f34e50fc7cc1c054b2945dd9edc320
+pve_host_scrutiny_version: "0.10.0"
+pve_host_scrutiny_sha256: d1d5180b10b2c183670c931c38ae149544627a0525640664b754d3a0fc48a5ad
 pve_host_grafana_keyring_sha256: 3d4029689bc7e4444ec00abafa07f21e9c812b41f1123ab5bbe6f8c3e3f7ff8c
 
 # Must match `template` in the tfvars files.
