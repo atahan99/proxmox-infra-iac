@@ -48,11 +48,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }} # zizmor's online audits (impostor commits, vulnerable actions)
       - name: Pinned download hashes match their releases (a Renovate bump fails here until the hash is updated)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          f=ansible/roles/common/defaults/main.yml
-          v=$(sed -n 's/^common_beszel_version: "\(.*\)"$/\1/p' $f)
-          pin=$(sed -n 's/^common_beszel_sha256: //p' $f)
-          want=$(curl -sSfL "https://github.com/henrygd/beszel/releases/download/v$v/beszel_${v}_checksums.txt" \
-            | awk '$2 == "beszel-agent_linux_amd64.tar.gz" {print $1}')
-          if [ -z "$want" ] || [ "$pin" != "$want" ]; then echo "common_beszel_sha256 for $v should be $want"; exit 1; fi
+          # role, variable prefix, GitHub repo, release asset (VERSION = the pinned version without "v")
+          while read -r role p repo asset; do
+            f=ansible/roles/$role/defaults/main.yml
+            v=$(sed -n "s/^${p}_version: //p" "$f" | tr -d '"v')
+            pin=$(sed -n "s/^${p}_sha256: //p" "$f")
+            want=$(gh api "repos/$repo/releases/tags/v$v" -q ".assets[] | select(.name == \"${asset/VERSION/$v}\") | .digest")
+            if [ -z "$v" ] || [ "sha256:$pin" != "$want" ]; then echo "${p}_sha256 for $v should be $want"; exit 1; fi
+            echo "${p} $v ok"
+          done <<'PINS'
+          common common_beszel henrygd/beszel beszel-agent_linux_amd64.tar.gz
+          adguard adguard AdguardTeam/AdGuardHome AdGuardHome_linux_amd64.tar.gz
+          adguard adguard_sync bakito/adguardhome-sync adguardhome-sync_VERSION_linux_amd64.tar.gz
+          pve_host pve_host_scrutiny AnalogJ/scrutiny scrutiny-collector-metrics-linux-amd64
+          PINS
       - run: make ha-check
