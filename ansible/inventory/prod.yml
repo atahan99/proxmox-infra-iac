@@ -116,7 +116,7 @@ all:
       vars:
         dockhand_config_remotes:
           - {name: docker-hw}
-          - {name: kasm} # monitor only: Kasm manages its own containers
+          - {name: kasm, scanner: none} # monitor only: Kasm manages its own containers
         dockhand_config_stacks: "{{ docker_apps_stacks }}" # group_vars/docker_apps.yml
       hosts:
         docker-apps:

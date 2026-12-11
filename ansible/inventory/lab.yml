@@ -9,6 +9,7 @@ all:
     lab_ntfy_grafana: "tk_{{ lookup('ansible.builtin.password', '.lab-secrets/ntfy-token-grafana chars=ascii_lowercase,digits length=29') }}"
     lab_ntfy_scrutiny: "tk_{{ lookup('ansible.builtin.password', '.lab-secrets/ntfy-token-scrutiny chars=ascii_lowercase,digits length=29') }}"
     lab_ntfy_clamav: "tk_{{ lookup('ansible.builtin.password', '.lab-secrets/ntfy-token-clamav chars=ascii_lowercase,digits length=29') }}"
+    lab_ntfy_dockhand: "tk_{{ lookup('ansible.builtin.password', '.lab-secrets/ntfy-token-dockhand chars=ascii_lowercase,digits length=29') }}"
   children:
     pve_hosts:
       hosts:
@@ -61,7 +62,7 @@ all:
             ADMIN_EMAIL: lab@example.com
             ADMIN_PASSWORD: "{{ lookup('ansible.builtin.password', '.lab-secrets/speedtest-admin chars=ascii_letters,digits length=24') }}"
           ntfy/ntfy.env:
-            NTFY_AUTH_TOKENS: "alerts:{{ lab_ntfy_grafana }}:grafana,alerts:{{ lab_ntfy_scrutiny }}:scrutiny,alerts:{{ lab_ntfy_clamav }}:clamav"
+            NTFY_AUTH_TOKENS: "alerts:{{ lab_ntfy_grafana }}:grafana,alerts:{{ lab_ntfy_scrutiny }}:scrutiny,alerts:{{ lab_ntfy_clamav }}:clamav,alerts:{{ lab_ntfy_dockhand }}:dockhand"
           ntfy/ntfy-users.env: {NTFY_AUTH_USERS: "{{ core_stacks_ntfy_users }}"}
           # Media + productivity batch
           vikunja/vikunja.env: {VIKUNJA_SERVICE_SECRET: "{{ lookup('ansible.builtin.password', '.lab-secrets/vikunja-secret chars=ascii_letters,digits length=64') }}"}
@@ -83,6 +84,7 @@ all:
         core_stacks_ntfy_admin_password: "{{ lookup('ansible.builtin.password', '.lab-secrets/ntfy-lab chars=ascii_letters,digits length=24') }}"
         core_stacks_ntfy_alerts_password: "{{ lookup('ansible.builtin.password', '.lab-secrets/ntfy-alerts chars=ascii_letters,digits length=24') }}"
         dockhand_config_admin_user: lab-admin
+        dockhand_config_ntfy_token: "{{ lab_ntfy_dockhand }}" # the lab's ntfy name does not resolve from the CT: the channel exists, sends fail
         dockhand_config_admin_password: "{{ lookup('ansible.builtin.password', '.lab-secrets/dockhand-admin chars=ascii_letters,digits length=24') }}"
         # Real GitHub token (read-only, this repo only): the lab clones the real repo.
         dockhand_config_stacks: "{{ docker_apps_stacks | difference(['vpn-services']) }}" # group_vars/docker_apps.yml

@@ -89,7 +89,7 @@ Every item and field in the vault, and how to create each, is in
 | GitHub token (Forgejo mirror) | All your repos, contents read-only | 1 year at most |
 | Forgejo token (Gitea Mirror) | Your Forgejo repos, read and write | On suspicion; new on every rebuild |
 | Renovate app | This repo | Uninstall to revoke |
-| ntfy sender tokens (Grafana, Scrutiny, ClamAV, Proxmox host, PBS, Beszel) | Write-only on `homelab-*`, one per sender | Per sender |
+| ntfy sender tokens (Grafana, Scrutiny, ClamAV, Proxmox host, PBS, Beszel, Dockhand) | Write-only on `homelab-*`, one per sender | Per sender |
 | Hawser tokens | Full Docker API on docker-hw or kasm, over TLS | On suspicion, both sides |
 | Dozzle agent certificate | Reads docker-hw's container logs (mutual TLS) | On suspicion |
 | Frigate RTSP login | Camera streams | On suspicion; update HA too |
@@ -120,8 +120,9 @@ Supply chain:
   and GitHub vulnerability alerts.
 - Apt signing keys (Docker, Tailscale, Plex) and the HAOS image are checked against pinned SHA-256 sums;
   LXC templates against Proxmox's signed index.
-- Dockhand scans images with Grype and Trivy. It is switched on by hand per environment (Settings →
-  Environments → Security); the role does not set it yet, so a rebuild needs that click again.
+- Dockhand scans the images on docker-apps and docker-hw with Grype and Trivy (`dockhand_config_scanner`),
+  and a critical finding goes to ntfy. The two scanner images are Dockhand's own defaults, pinned by tag
+  there and not by this repo.
 - ClamAV runs on its own LXC with the USB disk read-only, so a scanner exploit can't change files. It
   skips `Backups`, `Proxmox`, `FrigateNVR`, `Personal/Immich`, `lost+found`, the MAME ROM sets in
   `Torrents` and files over 100 MB, never moves or deletes
