@@ -107,6 +107,11 @@
       groupName: "beszel",
     },
     {
+      description: "Dozzle and its agent on docker-hw must run the same version: one PR, manual because of docker-hw (ADR 11)",
+      matchPackageNames: ["amir20/dozzle"],
+      groupName: "dozzle",
+    },
+    {
       description: "linuxserver's old Ubuntu-based tags (20.04.1…) sort above the real 5.x versions",
       matchPackageNames: ["lscr.io/linuxserver/qbittorrent"],
       allowedVersions: "<20",
