@@ -1,5 +1,7 @@
 # 6: LAN and Tailscale only, behind Authelia
 
+**Status.** Accepted (2026-10-10).
+
 **Decision.** Apps are reachable from the LAN and over Tailscale only: no Cloudflare tunnels, no public DNS
 records. Traefik serves them all with one Let's Encrypt wildcard certificate, issued through Cloudflare
 DNS-01 with a token limited to that zone, and AdGuard's wildcard rewrite points the names at docker-apps.

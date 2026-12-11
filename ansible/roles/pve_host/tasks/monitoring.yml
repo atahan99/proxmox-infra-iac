@@ -57,6 +57,7 @@
         Description=Send the disks' SMART data to Scrutiny
         After=network-online.target
         Wants=network-online.target
+        OnFailure=homelab-job-failed@%n.service
 
         [Service]
         Type=oneshot

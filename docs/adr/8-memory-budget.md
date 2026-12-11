@@ -1,7 +1,7 @@
 # 8: A memory budget under the host's 32 GB
 
 **Status.** The guard inside docker-apps and Kasm at 6 GB are accepted and in place (2026-11-24); the
-~28 GB budget is proposed.
+~28 GB budget is proposed (2026-11-24).
 
 **Decision.** The guests' RAM in `tofu/prod.tfvars` adds up to at most ~28 GB, leaving the host and its page
 cache some room. It is 36.5 GB now (10 LXCs 32.5 GB + HAOS 4 GB; Kasm went from 8 GB to 6 GB). Inside

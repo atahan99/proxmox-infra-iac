@@ -16,12 +16,13 @@
   changed_when: true
   no_log: true
 
+# No grep -q: an early exit would break the producer's pipe under pipefail.
 - name: PBS | your user, Admin on everything
   ansible.builtin.shell: |
     set -eo pipefail
     u='{{ oidc_remote_user }}@authelia'
-    proxmox-backup-manager user list --output-format json | grep -q "\"userid\":\"$u\"" || { proxmox-backup-manager user create "$u" --comment Authelia; echo changed; }
-    proxmox-backup-manager acl list --output-format json | grep -q "\"ugid\":\"$u\"" || { proxmox-backup-manager acl update / Admin --auth-id "$u"; echo changed; }
+    proxmox-backup-manager user list --output-format json | grep "\"userid\":\"$u\"" >/dev/null || { proxmox-backup-manager user create "$u" --comment Authelia; echo changed; }
+    proxmox-backup-manager acl list --output-format json | grep "\"ugid\":\"$u\"" >/dev/null || { proxmox-backup-manager acl update / Admin --auth-id "$u"; echo changed; }
   args:
     executable: /bin/bash
   delegate_to: "{{ groups['pbs_servers'][0] }}"

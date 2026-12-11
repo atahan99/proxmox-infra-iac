@@ -1,5 +1,7 @@
 # 5: Two Docker hosts: privileged docker-hw, unprivileged docker-apps
 
+**Status.** Accepted (2026-10-10).
+
 **Decision.** docker-hw (CT 104, privileged) runs only Frigate and Immich. docker-apps (CT 109,
 unprivileged) runs everything else, including Traefik, Authelia and Dockhand.
 

@@ -93,6 +93,140 @@
   register: dockhand_config_envs
   check_mode: false
   no_log: "{{ not (dockhand_config_debug | default(false) | bool) }}" # the session cookie
+
+# Settings Dockhand keeps beside the environment object. Same calls as the UI's Save; each is read first and
+# written only when it differs.
+- name: Settings | scanner per environment (now)
+  ansible.builtin.uri:
+    url: "{{ dockhand_config_url }}/api/settings/scanner?env={{ item.id }}"
+    headers: {Cookie: "{{ dockhand_config_login.cookies_string }}"}
+  loop: "{{ dockhand_config_envs.json }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: dockhand_config_scanner_now
+  check_mode: false
+  no_log: "{{ not (dockhand_config_debug | default(false) | bool) }}" # the session cookie
+- name: Settings | scanner per environment
+  ansible.builtin.uri:
+    url: "{{ dockhand_config_url }}/api/settings/scanner"
+    method: POST
+    headers: {Cookie: "{{ dockhand_config_login.cookies_string }}"}
+    body_format: json
+    body: {scanner: "{{ dockhand_config_env_scanner[item.item.name] }}", envId: "{{ item.item.id }}"}
+    status_code: [200, 201]
+  loop: "{{ dockhand_config_scanner_now.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: item.json.settings.scanner != dockhand_config_env_scanner[item.item.name]
+  changed_when: true
+  no_log: "{{ not (dockhand_config_debug | default(false) | bool) }}" # the session cookie
+
+- name: Settings | disk warning per environment (now)
+  ansible.builtin.uri:
+    url: "{{ dockhand_config_url }}/api/environments/{{ item.id }}/disk-warning"
+    headers: {Cookie: "{{ dockhand_config_login.cookies_string }}"}
+  loop: "{{ dockhand_config_envs.json }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: dockhand_config_disk_now
+  check_mode: false
+  no_log: "{{ not (dockhand_config_debug | default(false) | bool) }}" # the session cookie
+# Off: on overlayfs Dockhand gets no total size, so its percentage warning never fires. Grafana's guest disk
+# rule is the one disk alert.
+- name: Settings | disk warning off
+  ansible.builtin.uri:
+    url: "{{ dockhand_config_url }}/api/environments/{{ item.item.id }}/disk-warning"
+    method: POST
+    headers: {Cookie: "{{ dockhand_config_login.cookies_string }}"}
+    body_format: json
+    body:
+      enabled: false
+      mode: "{{ item.json.mode }}"
+      threshold: "{{ item.json.threshold }}"
+      thresholdGb: "{{ item.json.thresholdGb }}"
+    status_code: [200, 201]
+  loop: "{{ dockhand_config_disk_now.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: item.json.enabled
+  changed_when: true
+  no_log: "{{ not (dockhand_config_debug | default(false) | bool) }}" # the session cookie
+
+- name: Settings | general (now)
+  ansible.builtin.uri:
+    url: "{{ dockhand_config_url }}/api/settings/general"
+    headers: {Cookie: "{{ dockhand_config_login.cookies_string }}"}
+  register: dockhand_config_general_now
+  check_mode: false
+  no_log: "{{ not (dockhand_config_debug | default(false) | bool) }}" # the session cookie
+- name: Settings | general
+  ansible.builtin.uri:
+    url: "{{ dockhand_config_url }}/api/settings/general"
+    method: POST
+    headers: {Cookie: "{{ dockhand_config_login.cookies_string }}"}
+    body_format: json
+    body: "{{ dockhand_config_general }}"
+    status_code: [200, 201]
+  when: (dockhand_config_general_now.json | combine(dockhand_config_general)) != dockhand_config_general_now.json
+  changed_when: true
+  no_log: "{{ not (dockhand_config_debug | default(false) | bool) }}" # the session cookie
+
+# One ntfy channel, attached to every environment with dockhand_config_notify_events.
+# shortcut: create-only like the credentials below, a new token or event list does not reach an existing
+# channel; delete the channel in Dockhand (Settings, Notifications) and run again.
+- name: Notifications | channels (now)
+  ansible.builtin.uri:
+    url: "{{ dockhand_config_url }}/api/notifications"
+    headers: {Cookie: "{{ dockhand_config_login.cookies_string }}"}
+  register: dockhand_config_channels_now
+  check_mode: false
+  no_log: "{{ not (dockhand_config_debug | default(false) | bool) }}" # the session cookie
+- name: Notifications | ntfy channel
+  ansible.builtin.uri:
+    url: "{{ dockhand_config_url }}/api/notifications"
+    method: POST
+    headers: {Cookie: "{{ dockhand_config_login.cookies_string }}"}
+    body_format: json
+    body: {name: ntfy, type: apprise, enabled: true, config: {urls: ["{{ dockhand_config_ntfy_url }}"]}, eventTypes: []}
+    status_code: [200, 201]
+  when: "'ntfy' not in (dockhand_config_channels_now.json | map(attribute='name'))"
+  changed_when: true
+  no_log: true # the token
+- name: Notifications | channels (with the new one)
+  ansible.builtin.uri:
+    url: "{{ dockhand_config_url }}/api/notifications"
+    headers: {Cookie: "{{ dockhand_config_login.cookies_string }}"}
+  register: dockhand_config_channels
+  check_mode: false
+  no_log: "{{ not (dockhand_config_debug | default(false) | bool) }}" # the session cookie
+- name: Notifications | per environment (now)
+  ansible.builtin.uri:
+    url: "{{ dockhand_config_url }}/api/environments/{{ item.id }}/notifications"
+    headers: {Cookie: "{{ dockhand_config_login.cookies_string }}"}
+  loop: "{{ dockhand_config_envs.json }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: dockhand_config_env_channels
+  check_mode: false
+  no_log: "{{ not (dockhand_config_debug | default(false) | bool) }}" # the session cookie
+- name: Notifications | ntfy channel on every environment
+  ansible.builtin.uri:
+    url: "{{ dockhand_config_url }}/api/environments/{{ item.item.id }}/notifications"
+    method: POST
+    headers: {Cookie: "{{ dockhand_config_login.cookies_string }}"}
+    body_format: json
+    body:
+      notificationId: "{{ (dockhand_config_channels.json | selectattr('name', 'eq', 'ntfy') | first).id }}"
+      eventTypes: "{{ dockhand_config_notify_events }}"
+    status_code: [200, 201]
+  loop: "{{ dockhand_config_env_channels.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: # the channel is missing only in check mode, before its first real run
+    - dockhand_config_channels.json | selectattr('name', 'eq', 'ntfy') | list | length > 0
+    - "'ntfy' not in (item.json | map(attribute='channelName'))"
+  changed_when: true
+  no_log: "{{ not (dockhand_config_debug | default(false) | bool) }}" # the session cookie
 - name: Git | GitHub credential (read-only token)
   ansible.builtin.uri:
     url: "{{ dockhand_config_url }}/api/git/credentials"
@@ -284,7 +418,7 @@
 
         [Service]
         Type=oneshot
-        ExecStart=/usr/local/sbin/grafana-rules-reload
+        ExecStart=/usr/local/sbin/grafana-rules-reload {{ inventory_hostname }}
         StateDirectory=grafana-rules-reload
     - name: grafana-rules-reload.timer
       content: |

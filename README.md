@@ -1,23 +1,83 @@
-# Proxmox Infra
+# Homelab platform as code
 
-## Project overview
+[![ci](https://github.com/atahan99/proxmox-infra-iac/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/atahan99/proxmox-infra-iac/actions/workflows/ci.yml)
 
-This repository turns my single-node Proxmox VE homelab into a reproducible infrastructure-as-code system. One Intel N150 mini PC runs ten LXC containers, one Home Assistant OS VM, and 36 Docker Compose stacks. Starting from a blank NVMe, the documented rebuild takes approximately 3 hours, with persistent data reattached or restored from a separate USB disk.
+My homelab, built from this repo with OpenTofu, Ansible and Docker Compose. One Intel N150 mini PC runs
+Proxmox VE with 10 LXCs, a Home Assistant VM and 36 Compose stacks. A rebuild from a blank NVMe takes
+about 3 hours, most of it unattended, with the data reattached from a separate USB disk or restored from PBS.
 
-OpenTofu provisions the LXCs and HAOS VM through the Proxmox API using the `bpg/proxmox` provider and least-privilege plan/apply tokens. Its state and plans are encrypted before being committed to Git. Ansible configures the Proxmox host and LXCs, including networking, SSH hardening, security updates, Docker Engine, storage mounts, hardware passthrough, maintenance jobs and services such as AdGuard Home, Tailscale, Samba, Plex, Proxmox Backup Server, Kasm and ClamAV, plus a MeshMonitor appliance for the Meshtastic radios.
+## What to look at
 
-Application deployment follows a gated, pull-based GitOps workflow:
+- OpenTofu never gets root. It plans with a read-only token and applies with one that can't touch users,
+  ACLs, storage or node settings. The root-only steps go through Ansible over SSH
+  ([security.md](docs/security.md#privileges), [ADR 3](docs/adr/3-root-only-steps-in-ansible.md)).
+- Plex on TCP 32400 is the one port open to the internet. Everything else is LAN or Tailscale only, behind
+  Authelia SSO with 2FA. Apps that trust Authelia's identity headers get their own network that only
+  Traefik joins ([security.md](docs/security.md#access), [ADR 6](docs/adr/6-private-access-and-sso.md)).
+- GitHub holds no credentials for the server. The `deploy` branch moves only after CI passed on that exact
+  commit on `main`, and Dockhand on the server pulls it
+  ([ADR 4](docs/adr/4-pull-based-deploys.md), [release.yml](.github/workflows/release.yml)).
+- CI renders every Compose stack and fails on an image without a digest, `privileged`, host network or
+  PID, `SYS_ADMIN`-class capabilities, or a Docker socket mount outside an allowlist
+  ([stacks/check.sh](stacks/check.sh)).
+- Images are pinned by digest and actions by SHA, and CI checks the gitleaks and Trivy downloads against
+  their checksums. Renovate auto-merges green updates, except for the images that can take over a host:
+  Traefik, Authelia, Dockhand, Hawser, the socket proxy, code-server and everything on the privileged
+  docker-hw ([ADR 11](docs/adr/11-auto-merge-boundary.md), [renovate.json5](.github/renovate.json5)).
+- No secret is in the repo. `homelab.env` holds `pass://` references that resolve from a Proton Pass vault
+  for one command at a time. OpenTofu state is committed encrypted, `make lint` fails on a plaintext one,
+  and gitleaks scans the full history ([ADR 1](docs/adr/1-opentofu-encrypted-state.md),
+  [ADR 2](docs/adr/2-secrets-and-site-values.md), [providers.tf](tofu/providers.tf)).
+- DNS fails over from an LXC to a Raspberry Pi through a keepalived VIP. Gatus on that Pi alerts through
+  ntfy.sh when the server itself is down ([services.md](docs/services.md),
+  [architecture.md](docs/architecture.md#logs-and-alerts)).
 
-1. Renovate proposes updates for container images and other tracked dependencies, with images pinned by digest.
-2. GitHub Actions runs linting, OpenTofu and Home Assistant validation, Gitleaks secret scanning, Trivy configuration scanning, and custom Docker Compose security checks.
-3. Once CI passes on the exact commit on `main`, a release workflow fast-forwards the protected `deploy` branch to it, with a deploy key only jobs on `main` can read (`make release` does the same by hand).
-4. Dockhand polls that branch every five minutes, pulls the approved Compose definitions from Git, and deploys them locally or to the hardware Docker host through Hawser over TLS.
+## How it works
 
-GitHub holds no credentials for the homelab itself (the release key can only move `deploy`), and the homelab exposes no webhook or self-hosted Actions runner. Secrets are stored in a Proton Pass vault, read through a read-only access token, resolved at deployment time with `pass-cli`, and rendered only into root-owned files on the target hosts. Plaintext secrets and site-specific values are kept out of the public repository.
+```mermaid
+flowchart TB
+  subgraph Cloud["Internet: the server only connects out"]
+    GH["GitHub<br/>repo, CI, Renovate"]
+    PP["Proton Pass<br/>Homelab vault"]
+  end
+  Mac["Mac<br/>make host / guests / config / apps / release"]
+  Phone["Phone or laptop away"]
+  subgraph LAN["LAN"]
+    Router["OpenWrt<br/>DHCP reservations"]
+    RPi["RPi3<br/>AdGuard replica, Gatus"]
+    subgraph PVE["Proxmox host .107"]
+      HW["CT 104 docker-hw<br/>Frigate, Immich"]
+      APPS["CT 109 docker-apps<br/>Traefik, Authelia, Dockhand, apps"]
+      OTHER["nas, plex, kasm, tailscale,<br/>adguard-primary, pbs, security, meshmon"]
+      HAOS["VM 102 HAOS"]
+    end
+  end
+  Mac -- "git push" --> GH
+  Mac -- "secrets at deploy time" --> PP
+  Mac -- "SSH + Proxmox API" --> PVE
+  APPS -- "Dockhand pulls the deploy branch" --> GH
+  APPS -- "Hawser agent" --> HW
+  Phone -- "Tailscale" --> OTHER
+```
 
-Traefik provides internal routing and a wildcard Let's Encrypt certificate through Cloudflare DNS-01. Authelia provides single sign-on (SSO) with 2FA for most web services, through forward authentication and OIDC, while Home Assistant, Plex, Immich and Frigate retain native authentication for mobile-client compatibility. Private access is provided over the LAN and through a Tailscale subnet router and exit node; Plex on TCP 32400 is the only intentional public exception. AdGuard Home runs on a primary LXC with a Raspberry Pi replica, synchronized every five minutes and presented through a keepalived virtual IP for DNS failover.
+OpenTofu creates the guests through the Proxmox API. Ansible configures the host and every guest: SSH,
+updates, storage mounts, passthrough, Docker, and the services that run outside Docker (AdGuard Home,
+Tailscale, Samba, Plex, PBS, Kasm, ClamAV, MeshMonitor). Traefik routes the apps under one wildcard
+Let's Encrypt certificate (Cloudflare DNS-01).
 
-Prometheus, Grafana, Loki and Alloy provide metrics, dashboards, logs and alerts, complemented by Beszel, Dozzle, Scrutiny and an external Gatus instance. Alerts are delivered through ntfy. Proxmox Backup Server protects the guests, while photos, recordings, media and Forgejo repositories live on the USB disk and survive an NVMe reinstall. The current backup design is local rather than full disaster recovery: there is no off-site copy, and the documented recovery point can be up to 3 days.
+Apps ship like this:
+
+1. Renovate opens a PR for an update. Images are pinned by digest.
+2. CI lints everything, validates OpenTofu and the Home Assistant config, scans for secrets and
+   misconfigurations, and runs the Compose checks.
+3. When CI passes on a commit on `main`, the release workflow fast-forwards `deploy` to it. Its deploy key
+   is readable only by jobs on `main`. `make release` does the same by hand.
+4. Dockhand checks `deploy` every 5 minutes and deploys the stacks that changed, on docker-apps directly
+   and on docker-hw through Hawser over TLS.
+
+Prometheus, Grafana, Loki and Alloy collect metrics and logs, and alerts go to ntfy. PBS backs up the
+guests. Photos, recordings, media and Forgejo repos live on the USB disk and survive an NVMe reinstall.
+All backups are local: there is no off-site copy yet, and the recovery point is up to 3 days.
 
 | Hardware | What it does |
 |---|---|
@@ -30,17 +90,6 @@ Prometheus, Grafana, Loki and Alloy provide metrics, dashboards, logs and alerts
 | Guests | Docker | Exposed to the internet | Rebuild |
 |---|---|---|---|
 | 10 LXCs, 1 VM | 36 stacks | Plex only | ~3 h |
-
-## How it works
-
-```mermaid
-flowchart LR
-  Mac["Mac: make"] -- "OpenTofu" --> G["Guests<br/>10 LXCs + HAOS VM"]
-  Mac -- "Ansible" --> H["Host, guest OS,<br/>core stacks"]
-  PP["Proton Pass"] -- "secrets at deploy time" --> Mac
-  Mac -- "push" --> GH["GitHub main"] -- "CI green,<br/>release workflow" --> DB["deploy branch"]
-  DB -- "pulled every 5 min" --> D["Dockhand<br/>app stacks"]
-```
 
 ## Getting started
 
@@ -63,20 +112,20 @@ A full rebuild is in [install.md](docs/runbooks/install.md).
 | `make plan ENV=...` | `tofu plan` with the read-only token |
 | `make guests ENV=...` | `tofu apply`, then the root-only container config |
 | `make apply` / `make destroy ENV=...` | OpenTofu only |
-| `make host-check` / `make host` | Host baseline: dry run / apply |
+| `make host-check` / `make host CONFIRM=yes` | Host baseline: dry run / apply |
 | `make devices-check ENV=...` | Dry run of the root-only container config |
 | `make config-check` / `make config ENV=...` | Guest roles: dry run / apply |
 | `make apps ENV=...` | Docker engines, stack secrets, core stacks, Dockhand setup |
 | `make release` | Move `deploy` to `origin/main`, only if CI on that commit is green |
-| `make ha-check` / `make ha-deploy` | Home Assistant config: check / deploy and restart |
+| `make ha-check` / `make ha-deploy` | Home Assistant config: check / check, deploy and restart |
 | `make gatus-deploy` | Gatus config to the RPi3 (it alerts through ntfy.sh when the server is down) |
 | `make leak-check` | No LAN address, and no plain `homelab.env` value, in a tracked file (part of `make lint`) |
 | `make login` | Log `pass-cli` in again from the macOS Keychain (other targets do it themselves) |
 | `make pin-kernel VERSION=...` / `make unpin-kernel` | When a new kernel breaks passthrough |
 
-`ENV` defaults to `lab` (`ENV ?= lab`): the throwaway CT 990, plus the real Proxmox host in check mode
-only (`make host-check`). Real runs need `ENV=prod`; `apply`, `guests` and `destroy` with it also
-need `CONFIRM=yes`.
+`ENV` defaults to `lab` (`ENV ?= lab`): the throwaway CT 990, plus the real Proxmox host, since there is
+only one. So `make host` needs `CONFIRM=yes` whatever `ENV` is. Real runs need `ENV=prod`; `apply`,
+`guests` and `destroy` with it also need `CONFIRM=yes`.
 
 ## Documentation
 
@@ -102,6 +151,12 @@ rebuild, self-signed Proxmox certificates not verified. Reasons in
 
 ## Tech stack
 
+Proxmox VE, OpenTofu, Ansible, Docker Compose with Dockhand, GitHub Actions, Renovate, Proton Pass,
+Traefik, Authelia, Tailscale, AdGuard Home, and Prometheus, Grafana and Loki for monitoring.
+
+<details>
+<summary>Every tool and app</summary>
+
 <table>
 <tr><th colspan="6" align="left">Platform and IaC</th></tr>
 <tr><td align="center" width="16%"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/proxmox-light.svg"><img src="https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/proxmox.svg" alt="Proxmox VE" width="32" height="32"></picture><br><a href="https://www.proxmox.com/en/products/proxmox-virtual-environment/overview">Proxmox VE</a><br><sub>Type-1 Hypervisor</sub></td><td align="center" width="16%"><img src="https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/opentofu.svg" alt="OpenTofu" width="32" height="32"><br><a href="https://opentofu.org">OpenTofu</a><br><sub>Infrastructure as Code (Guests)</sub></td><td align="center" width="16%"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/ansible-light.svg"><img src="https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/ansible.svg" alt="Ansible" width="32" height="32"></picture><br><a href="https://www.ansible.com">Ansible</a><br><sub>Configuration Management</sub></td><td align="center" width="16%"><img src="https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/debian-linux.svg" alt="Debian" width="32" height="32"><br><a href="https://www.debian.org">Debian</a><br><sub>Linux Distribution (LXCs)</sub></td><td align="center" width="16%"><img src="https://svgl.app/library/ubuntu.svg" alt="Ubuntu" width="32" height="32"><br><a href="https://ubuntu.com">Ubuntu</a><br><sub>Linux Distribution (Plex LXC)</sub></td><td align="center" width="16%"><img src="https://svgl.app/library/docker.svg" alt="Docker" width="32" height="32"><br><a href="https://www.docker.com">Docker</a><br><sub>Container Runtime</sub></td></tr>
@@ -125,3 +180,9 @@ rebuild, self-signed Proxmox certificates not verified. Reasons in
 <tr><th colspan="6" align="left">Databases</th></tr>
 <tr><td align="center" width="16%"><img src="https://svgl.app/library/postgresql.svg" alt="PostgreSQL" width="32" height="32"><br><a href="https://www.postgresql.org">PostgreSQL</a><br><sub>Relational Database (Immich)</sub></td><td align="center" width="16%"><img src="https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/valkey.svg" alt="Valkey" width="32" height="32"><br><a href="https://valkey.io">Valkey</a><br><sub>In-Memory Data Store (Immich)</sub></td><td align="center" width="16%"><img src="https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/influxdb.svg" alt="InfluxDB" width="32" height="32"><br><a href="https://www.influxdata.com">InfluxDB</a><br><sub>Time-Series Database (Scrutiny)</sub></td></tr>
 </table>
+
+</details>
+
+## License
+
+MIT, see [LICENSE](LICENSE).

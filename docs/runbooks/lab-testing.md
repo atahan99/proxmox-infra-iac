@@ -31,3 +31,4 @@ Changes are tested against the server without touching the real guests:
   only after CI passes.
 
 `make apply` / `make destroy` ask for confirmation; `ENV=prod` also needs `CONFIRM=yes`.
+`make host` needs `CONFIRM=yes` too.

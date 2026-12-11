@@ -1,6 +1,6 @@
 # 7: No off-site backup yet
 
-**Status.** Accepted, until [ADR 9](9-offsite-recovery-bundle.md) is in place and supersedes it.
+**Status.** Accepted (2026-10-10), until [ADR 9](9-offsite-recovery-bundle.md) is in place and supersedes it.
 
 **Decision.** There is no off-site copy. PBS, the host config backups and the app data share one USB disk.
 

@@ -1,6 +1,6 @@
 # 11: No auto-merge for privileged and socket-holding services
 
-**Status.** Proposed. Revises the auto-merge part of [ADR 4](4-pull-based-deploys.md).
+**Status.** Accepted (2026-12-11; proposed 2026-11-24). Revises the auto-merge part of [ADR 4](4-pull-based-deploys.md).
 
 **Decision.** Renovate keeps auto-merging green PRs, except for the images that can take over a host:
 Hawser, Dockhand, socket-proxy, Traefik, Authelia, code-server, and everything on docker-hw (Frigate,

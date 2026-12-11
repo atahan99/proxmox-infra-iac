@@ -17,7 +17,7 @@ flowchart LR
   B["HA backup on nas"] -. "restore on rebuild" .-> HA
 ```
 
-`make ha-deploy` runs `homeassistant/deploy.sh`: it copies `homeassistant/config/` into `/config` through
+`make ha-deploy` runs `make ha-check` first, then `homeassistant/deploy.sh`: it copies `homeassistant/config/` into `/config` through
 the Terminal & SSH add-on, runs HA's config check and restarts. CI runs the same check (`make ha-check`)
 with a dummy `secrets.yaml`. The Git pull add-on isn't used because it expects the repo root to be the
 config folder.

@@ -1,5 +1,7 @@
 # 3: Ansible does what the OpenTofu token may not
 
+**Status.** Accepted (2026-10-10).
+
 **Decision.** OpenTofu runs with a least-privilege API token. Ansible, as root over SSH, does the parts
 Proxmox doesn't allow any token to do:
 

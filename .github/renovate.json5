@@ -59,10 +59,30 @@
       automerge: true,
     },
     {
-      description: "Image minor and patch versions: auto-merge when CI is green. Merging ships it: the release workflow moves `deploy`",
+      description: "Image minor and patch versions: one weekly PR, auto-merged when CI is green. Merging ships it: the release workflow moves `deploy`",
       matchDatasources: ["docker"],
       matchUpdateTypes: ["minor", "patch"],
+      groupName: "docker non-major",
+      schedule: ["* 0-11 * * 1"],
       automerge: true,
+    },
+    {
+      // Matched by stack, not image name: what makes an image dangerous is where it runs. Must stay after the auto-merge rules.
+      description: "ADR 11: stacks that can take over a host (Docker socket, every login, or on the privileged docker-hw) never auto-merge, digests included. Each image gets its own PR, which waits for a manual merge",
+      matchFileNames: [
+        "stacks/hawser/**",
+        "stacks/dockhand/**",
+        "stacks/socket-proxy/**",
+        "stacks/traefik/**",
+        "stacks/authelia/**",
+        "stacks/code-server/**",
+        // docker-hw (dockhand_config_stacks in ansible/inventory/prod.yml)
+        "stacks/agents/**",
+        "stacks/frigate/**",
+        "stacks/immich/**",
+      ],
+      groupName: null,
+      automerge: false,
     },
     {
       description: "Major versions: only after a tick in the Dependency Dashboard",

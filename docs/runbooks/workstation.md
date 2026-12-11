@@ -13,6 +13,9 @@ gh auth login   # make release reads the CI result with gh
 CI installs the linters from `requirements-ci.txt` (pinned versions); `pip install -r requirements-ci.txt`
 gives the Mac the same ones, including actionlint and zizmor, which `make lint` needs.
 
+`make ha-check` runs Home Assistant's config check in a container, and `make ha-deploy` runs it first, so
+both need Docker running on the Mac.
+
 ## Vault access token
 
 The vault is read through a Proton Pass

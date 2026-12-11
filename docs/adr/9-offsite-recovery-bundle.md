@@ -1,6 +1,6 @@
 # 9: A nightly encrypted recovery bundle off-site
 
-**Status.** Proposed. Supersedes [ADR 7](7-no-offsite-backup.md) once in place.
+**Status.** Proposed (2026-11-24). Supersedes [ADR 7](7-no-offsite-backup.md) once in place.
 
 **Decision.** Every night the host builds one encrypted bundle and uploads it with rclone to Proton Drive or
 Backblaze B2: the Immich `pg_dump`, the latest HA backup, the PBS and host config export, the Forgejo

@@ -84,7 +84,7 @@ disk back in. Don't format it.
 ## 3. Host (~10 min)
 
 ```bash
-make host ENV=prod
+make host ENV=prod CONFIRM=yes
 ```
 
 Repos, microcode, kernel command line, the USB disk at `/mnt/external`, templates, the HAOS image, API
@@ -129,7 +129,7 @@ ssh root@$(sed -n 's/^PVE_IP=//p' homelab.env) "pveum user token add monitoring@
 Then add their permissions:
 
 ```bash
-make host ENV=prod
+make host ENV=prod CONFIRM=yes
 ```
 
 ## 5. Guests (~5 min)

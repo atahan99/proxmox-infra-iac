@@ -20,3 +20,28 @@ dockhand_config_stacks: []
 # Token: Proton Pass hawser/<name> (or `token` in the entry); TLS: the certificate core_stacks made on that
 # host in the same run (or `tls_ca`). Their stacks: their own dockhand_config_stacks.
 dockhand_config_remotes: []
+
+# Image scanning, per environment: none | grype | trivy | both. A remote can override it with `scanner:` in its
+# dockhand_config_remotes entry.
+dockhand_config_scanner: both
+dockhand_config_env_scanner: >-
+  {{ {inventory_hostname: dockhand_config_scanner}
+     | combine(dict(dockhand_config_remotes | map(attribute='name')
+                    | zip(dockhand_config_remotes | map(attribute='scanner', default=dockhand_config_scanner)))) }}
+# Keys of Dockhand's general settings (GET /api/settings/general) this repo pins; the rest stay as the UI has them.
+dockhand_config_general:
+  useSelfhstIcons: true # app logos on containers, fetched from selfh.st and cached
+
+# Dockhand's alerts go to ntfy through Traefik (Dockhand's own network does not reach the ntfy container), with
+# its own write-only sender token. ntfy takes the token as ?auth=: base64url of the Authorization header.
+dockhand_config_ntfy_token: "{{ lookup('pipe', 'pass-cli item view pass://Homelab/ntfy/token_dockhand') }}"
+dockhand_config_ntfy_url: >-
+  ntfys://ntfy.{{ core_stacks_domain }}/homelab-infra?auth={{
+  ('Bearer ' ~ dockhand_config_ntfy_token)
+  | b64encode | replace('+', '-') | replace('/', '_') | regex_replace('=+$', '') }}
+# What it sends. Not container up/down or unhealthy: Grafana alerts on those already.
+dockhand_config_notify_events:
+  - vulnerability_critical
+  - git_sync_failed
+  - stack_deploy_failed
+  - environment_offline

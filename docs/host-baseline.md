@@ -4,7 +4,7 @@ The `pve_host` role: everything the host needs beyond a stock Proxmox install. T
 [community-scripts.org](https://community-scripts.org) post-install scripts were the reference; their
 behaviour is re-implemented as Ansible tasks and none of their code runs.
 
-`make host-check` shows what would change, `make host` applies it. The host's address, NIC, MAC and USB
+`make host-check` shows what would change, `make host CONFIRM=yes` applies it. The host's address, NIC, MAC and USB
 disk UUID come from `homelab.env`.
 
 | Area | Setting | Why |
