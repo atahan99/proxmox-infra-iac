@@ -32,11 +32,12 @@ dockhand_config_env_scanner: >-
 dockhand_config_general:
   useSelfhstIcons: true # app logos on containers, fetched from selfh.st and cached
 
-# Dockhand's alerts go to ntfy through Traefik (Dockhand's own network does not reach the ntfy container), with
-# its own write-only sender token. ntfy takes the token as ?auth=: base64url of the Authorization header.
+# Dockhand's alerts go straight to the ntfy container, which joins the `dockhand` network for this (through
+# Traefik they arrive from a Docker bridge address and its LAN allowlist answers 403), with Dockhand's own
+# write-only sender token. ntfy takes the token as ?auth=: base64url of the Authorization header.
 dockhand_config_ntfy_token: "{{ lookup('pipe', 'pass-cli item view pass://Homelab/ntfy/token_dockhand') }}"
 dockhand_config_ntfy_url: >-
-  ntfys://ntfy.{{ core_stacks_domain }}/homelab-infra?auth={{
+  ntfy://ntfy/homelab-infra?auth={{
   ('Bearer ' ~ dockhand_config_ntfy_token)
   | b64encode | replace('+', '-') | replace('/', '_') | regex_replace('=+$', '') }}
 # What it sends. Not container up/down or unhealthy: Grafana alerts on those already.

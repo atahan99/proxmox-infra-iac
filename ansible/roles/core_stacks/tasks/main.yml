@@ -6,7 +6,7 @@
   loop:
     - {name: proxy, flags: ""}
     - {name: socket-proxy, flags: --internal}
-    - {name: dockhand, flags: ""} # Traefik <-> Dockhand only (Dockhand needs internet for git)
+    - {name: dockhand, flags: ""} # Traefik <-> Dockhand, and ntfy for its alerts (Dockhand needs internet for git)
     - {name: forgejo, flags: --subnet 10.250.0.0/29} # fixed: Forgejo trusts this subnet's Remote-User
     - {name: linkding, flags: ""}
     - {name: gitea-mirror, flags: --subnet 10.250.0.24/29} # fixed: Forgejo's API route allows this subnet
