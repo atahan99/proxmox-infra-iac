@@ -2,7 +2,7 @@
 # HA's own config check (`check_config`) on homeassistant/config/, with a dummy secrets.yaml that has
 # the same keys as secrets.yaml.tpl. Needs Docker: runs in CI; locally with Docker running.
 set -euo pipefail
-image=homeassistant/home-assistant:2026.12.1@sha256:fabc5f84d03dec802ed41cf744f6b66440d5b02a93ab5760d30e6b18d0abd630
+image=homeassistant/home-assistant:2026.12.2@sha256:03c0f60f78b6957be16883a996aca11ba3b8bb9cdde4110e6f926a85cdcb2c6d
 
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
