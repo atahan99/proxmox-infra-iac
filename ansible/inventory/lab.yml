@@ -84,7 +84,7 @@ all:
         core_stacks_ntfy_admin_password: "{{ lookup('ansible.builtin.password', '.lab-secrets/ntfy-lab chars=ascii_letters,digits length=24') }}"
         core_stacks_ntfy_alerts_password: "{{ lookup('ansible.builtin.password', '.lab-secrets/ntfy-alerts chars=ascii_letters,digits length=24') }}"
         dockhand_config_admin_user: lab-admin
-        dockhand_config_ntfy_token: "{{ lab_ntfy_dockhand }}" # the lab's ntfy name does not resolve from the CT: the channel exists, sends fail
+        dockhand_config_ntfy_token: "{{ lab_ntfy_dockhand }}"
         dockhand_config_admin_password: "{{ lookup('ansible.builtin.password', '.lab-secrets/dockhand-admin chars=ascii_letters,digits length=24') }}"
         # Real GitHub token (read-only, this repo only): the lab clones the real repo.
         dockhand_config_stacks: "{{ docker_apps_stacks | difference(['vpn-services']) }}" # group_vars/docker_apps.yml

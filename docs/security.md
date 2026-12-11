@@ -46,7 +46,8 @@
 - Docker socket: only Dockhand, Hawser and the Dozzle agent use the real socket. Traefik, Dozzle, Beszel
   and Alloy go through `wollomatic/socket-proxy`, which allows only those clients and only GET on `_ping`,
   `version`, `info`, `events`, `networks` and container list, inspect, logs and stats.
-- Dockhand has its own network shared only with Traefik, so app containers can't reach its API.
+- Dockhand has its own network shared only with Traefik and ntfy (it posts its alerts there), so app
+  containers can't reach its API.
 - Apps that trust Authelia's identity headers (Forgejo, Gitea Mirror, Linkding, Dozzle, FreshRSS, Beszel) trust them only
   from their own network, where Traefik is the only other member. FreshRSS and Beszel also sit on `proxy`
   for Homepage's widgets; a forged header from there gets a 403 or 401.

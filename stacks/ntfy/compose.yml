@@ -39,16 +39,16 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
-    networks: [proxy]
+    networks: [proxy, dockhand] # dockhand: Dockhand posts its alerts straight to this container
     # No Authelia: the phone app logs in to ntfy itself. Still LAN + Tailscale only.
     labels:
       traefik.enable: "true"
       traefik.http.routers.ntfy.rule: Host(`ntfy.${DOMAIN}`)
-      # -docker: Dockhand posts its alerts here from its own Docker network. Containers on `proxy` reach ntfy
-      # directly anyway, and every topic needs a token.
-      traefik.http.routers.ntfy.middlewares: lan-tailscale-docker@file
+      traefik.http.routers.ntfy.middlewares: lan-tailscale@file
       traefik.http.services.ntfy.loadbalancer.server.port: "80"
 
 networks:
   proxy:
+    external: true
+  dockhand:
     external: true
