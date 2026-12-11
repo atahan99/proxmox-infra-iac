@@ -77,7 +77,7 @@ Apps ship like this:
 
 Prometheus, Grafana, Loki and Alloy collect metrics and logs, and alerts go to ntfy. PBS backs up the
 guests. Photos, recordings, media and Forgejo repos live on the USB disk and survive an NVMe reinstall.
-All backups are local: there is no off-site copy yet, and the recovery point is up to 3 days.
+All backups are local: there is no off-site copy, and the recovery point is up to 3 days.
 
 | Hardware | What it does |
 |---|---|
@@ -145,7 +145,7 @@ only one. So `make host` needs `CONFIRM=yes` whatever `ENV` is. Real runs need `
 
 ## Trade-offs
 
-One node, no off-site backup yet, a privileged container for the Coral and webcam, the vault needed for a
+One node, one flat LAN, no off-site backup, a privileged container for the Coral and webcam, the vault needed for a
 rebuild, self-signed Proxmox certificates not verified. Reasons in
 [security.md](docs/security.md#accepted-trade-offs).
 

@@ -34,7 +34,7 @@ services:
       - --entrypoints.web.http.redirections.entrypoint.scheme=https
       - --entrypoints.websecure.address=:443
       - --entrypoints.websecure.http.tls.certresolver=le
-      - --entrypoints.websecure.http.middlewares=strip-identity@file # see dynamic/middlewares.yml
+      - --entrypoints.websecure.http.middlewares=strip-identity@file,security-headers@file # see dynamic/middlewares.yml
       - --entrypoints.websecure.http.tls.domains[0].main=${DOMAIN:?DOMAIN is set in the stack's .env}
       - --entrypoints.websecure.http.tls.domains[0].sans=*.${DOMAIN}
       - --certificatesresolvers.le.acme.dnschallenge.provider=cloudflare

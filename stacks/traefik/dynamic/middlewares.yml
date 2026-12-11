@@ -32,6 +32,12 @@ http:
           Remote_Groups: ""
           Remote_Email: ""
           Remote_Name: ""
+    # On every response. HSTS without includeSubDomains: only the names Traefik serves. If an app's page
+    # loads without styles or scripts after this, contentTypeNosniff is the line to drop.
+    security-headers:
+      headers:
+        stsSeconds: 31536000
+        contentTypeNosniff: true
     # Plex web uses X-Plex-Token, not cookies. Not for Home Assistant (its ingress needs a cookie).
     strip-cookies:
       headers:
