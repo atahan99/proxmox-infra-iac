@@ -1,6 +1,9 @@
 # 9: A nightly encrypted recovery bundle off-site
 
-**Status.** Proposed (2026-11-24). Supersedes [ADR 7](7-no-offsite-backup.md) once in place.
+**Status.** Declined (2026-12-11; proposed 2026-11-24). [ADR 7](7-no-offsite-backup.md) stays the decision:
+the photos and other media already have copies elsewhere, the configuration is this repo, and a rebuild
+from it takes about 3 hours. What a lost disk would still take is Immich's albums and faces and the apps'
+own data, which is not worth an external account, a nightly upload and an offline key to guard.
 
 **Decision.** Every night the host builds one encrypted bundle and uploads it with rclone to Proton Drive or
 Backblaze B2: the Immich `pg_dump`, the latest HA backup, the PBS and host config export, the Forgejo

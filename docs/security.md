@@ -141,7 +141,9 @@ Supply chain:
 - No host intrusion detection. An agent costs more CPU and RAM than one N150 with nothing exposed
   justifies.
 - One node, so no high availability.
-- No off-site backup yet ([ADR 7](adr/7-no-offsite-backup.md); planned in [ADR 9](adr/9-offsite-recovery-bundle.md)). Recovery point: up to 3 days.
+- No off-site backup ([ADR 7](adr/7-no-offsite-backup.md)). Recovery point: up to 3 days. The host config
+  backup on the USB disk is not encrypted, so the disk in someone's hands gives them the host's keys.
+- One flat LAN: every guest's ports answer to every LAN and tailnet device ([ADR 13](adr/13-flat-network.md)).
 - The vault must be reachable for a rebuild, mitigated by break-glass access.
 - Self-signed certificates aren't verified. OpenTofu, the Proxmox exporter and Homepage skip
   verification of the Proxmox API, and Traefik does the same towards the other self-signed UIs. Pinning their

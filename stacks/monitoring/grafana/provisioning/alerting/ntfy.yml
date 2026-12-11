@@ -522,3 +522,94 @@ groups:
               type: threshold
               expression: B
               conditions: [{evaluator: {type: gt, params: [2]}}]
+      # Security detections. Thresholds from a week of this server's own data (2026-12-11): no failed Authelia
+      # login, about 13 403s a day, no failed SSH login. A typo or two stays quiet.
+      - uid: authelia-login-failures
+        title: Failed logins at Authelia
+        condition: C
+        noDataState: OK # healthy = no matching lines
+        execErrState: Error
+        for: 0s
+        labels: {severity: warning}
+        annotations:
+          summary: "Authelia: {{ $values.B.Value }} failed login step(s) or bans in 15 min (Logs dashboard, container=authelia)"
+        data:
+          - refId: A
+            datasourceUid: loki
+            relativeTimeRange: {from: 900, to: 0}
+            model:
+              refId: A
+              queryType: instant
+              expr: >-
+                sum(count_over_time({container="authelia"}
+                |~ `(?i)(unsuccessful .* authentication attempt|is banned)` [15m]))
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, reducer: last, expression: A}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: gt, params: [2]}}]
+      # SSH is key-only, so every failed attempt is a wrong key or a password guess. Hosts whose journal
+      # reaches Loki: the Proxmox host, docker-apps, docker-hw.
+      - uid: ssh-login-failures
+        title: Failed SSH logins
+        condition: C
+        noDataState: OK # healthy = no matching lines
+        execErrState: Error
+        for: 0s
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.host }}: {{ $values.B.Value }} failed SSH login attempt(s) in 15 min"
+        data:
+          - refId: A
+            datasourceUid: loki
+            relativeTimeRange: {from: 900, to: 0}
+            model:
+              refId: A
+              queryType: instant
+              expr: >-
+                sum by (host) (count_over_time({unit="ssh.service"}
+                |~ `(Failed password|Invalid user|Connection closed by (authenticating|invalid) user|maximum authentication attempts)` [15m]))
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, reducer: last, expression: A}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: gt, params: [5]}}]
+      # 403 is the IP allowlists answering. Not 401: apps with their own logins return thousands a day.
+      - uid: traefik-403-burst
+        title: Many requests refused by Traefik
+        condition: C
+        noDataState: OK # healthy = no matching lines
+        execErrState: Error
+        for: 0s
+        labels: {severity: warning}
+        annotations:
+          summary: "Traefik refused {{ $values.B.Value }} requests (403) in 15 min: something outside the allowlists is knocking (Traefik dashboard, access log)"
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: {from: 900, to: 0}
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                sum(increase(traefik_entrypoint_requests_total{code="403"}[15m]))
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, reducer: last, expression: A}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: gt, params: [30]}}]
