@@ -14,16 +14,19 @@
 
 # Debian also ships a daily one-shot updater. Both started at boot on 2026-11-30: the one-shot held the log
 # file's lock and the daemon died ("Failed to lock the log file") and stayed down. One updater: the daemon.
-- name: Signatures | no second updater (Debian's daily freshclam-once timer)
+# The service too, not only its timer: it is enabled by itself and ran at every boot, next to the daemon
+# (2026-12-11, after a host reboot: "Failed to lock the log file" again, a failed unit until cleared).
+- name: Signatures | no second updater (Debian's freshclam-once timer and service)
   ansible.builtin.systemd_service:
-    name: clamav-freshclam-once.timer
+    name: "{{ item }}"
     enabled: false
     masked: true
     state: stopped
+  loop: [clamav-freshclam-once.timer, clamav-freshclam-once.service]
   failed_when: false # absent in older packages
 
-- name: Signatures | clear the stopped timer's failed state (Beszel alerts on failed units)
-  ansible.builtin.command: systemctl reset-failed clamav-freshclam-once.timer
+- name: Signatures | clear their failed state (Beszel alerts on failed units)
+  ansible.builtin.command: systemctl reset-failed clamav-freshclam-once.timer clamav-freshclam-once.service
   changed_when: false
   failed_when: false # not failed: nothing to clear
 
