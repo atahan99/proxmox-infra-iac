@@ -9,8 +9,10 @@ homelab_gateway: "{{ lookup('ansible.builtin.env', 'HOMELAB_GATEWAY') or undef(h
 homelab_dns_vip: "{{ lookup('ansible.builtin.env', 'HOMELAB_DNS_VIP') or undef(hint='HOMELAB_DNS_VIP is not set: run through make') }}"
 homelab_rpi3_ip: "{{ lookup('ansible.builtin.env', 'RPI3_IP') or undef(hint='RPI3_IP is not set: run through make') }}"
 timezone: "{{ lookup('ansible.builtin.env', 'HOMELAB_TZ') or undef(hint='HOMELAB_TZ is not set: run through make') }}"
+# The whole list: a key taken out here is removed from every LXC and the host on the next run.
 ssh_authorized_keys:
   - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKRIGv3fe6IIGbX6t07MTKAQPkmd31Qlnx6MQe+RPlKx mac-homelab
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGSSUE/quNf3GLnmW3OpcG139oMtA4EBs7SFWjvLS4DV windows-homelab
 
 # Every Docker stack gets these as its .env (core_stacks) and as Dockhand env vars (dockhand_config).
 # Guest IPs come from the inventory; the lab has none of those guests, so there they are the test CT's own.

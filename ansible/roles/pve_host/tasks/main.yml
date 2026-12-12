@@ -100,6 +100,15 @@
     unsafe_writes: true # pmxcfs
   loop: "{{ ssh_authorized_keys }}"
 
+# Proxmox keeps its own root@<node> keys in this file, so it is not written whole: every other line that is
+# not in the list goes.
+- name: SSH | no other keys for root
+  ansible.builtin.lineinfile:
+    path: /etc/pve/priv/authorized_keys
+    regexp: '^(?!(?:{{ ssh_authorized_keys | map("regex_escape") | join("|") }})$)(?!\S+ \S+ root@\S+$).+$'
+    state: absent
+    unsafe_writes: true # pmxcfs
+
 # Host firewall: LAN only. The `management` ipset gets SSH, the web UI, SPICE and VNC (Proxmox's built-in
 # management rules); rpcbind (111) and anything new are dropped. Tailscale users arrive SNATed from the
 # tailscale LXC's LAN address, so they count as LAN. No guest NIC sets firewall=1, so guests are unaffected.

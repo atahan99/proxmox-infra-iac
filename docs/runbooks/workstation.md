@@ -50,15 +50,16 @@ ssh-keygen -t ed25519 -C "mac-homelab" -N "" -f ~/.ssh/id_ed25519
 The public key goes into `ansible/inventory/group_vars/all.yml` (`ssh_authorized_keys`) and
 `tofu/variables.tf` (`ssh_public_keys`). After a fresh Proxmox install, copy it to the host once
 (`ssh-copy-id root@$PVE_IP`); from then on `pve_host` manages it, and password login over SSH is
-turned off.
+turned off. Both lists are exact: taking a key out of them removes it from every LXC and
+the host on the next run (the host keeps Proxmox's own `root@<node>` key).
 
 The RPi3 (`$RPI3_USER@$RPI3_IP`) and Home Assistant (the Terminal & SSH add-on's `authorized_keys` option)
 are not managed: add the key there by hand.
 
 ### A second computer (Windows)
 
-Only the Mac's key is in the repo. Another computer's key is added by hand, and a rebuilt guest comes
-back without it (repeat steps 2 and 3).
+Its public key is in the same two lists as the Mac's. Ansible writes exactly those lists to every LXC
+and the host, so a key that is not in them is removed on the next run.
 
 1. Make the key in PowerShell. No passphrase, like the Mac's, so keep it to your own account:
 
@@ -66,35 +67,11 @@ back without it (repeat steps 2 and 3).
    ssh-keygen -t ed25519 -C "windows-homelab" -N '""' -f $env:USERPROFILE\.ssh\id_ed25519
    ```
 
-2. The host takes keys only, so open password login for a moment, from the Mac:
+2. Add the line from `id_ed25519.pub` to `ssh_authorized_keys` and `ssh_public_keys`, then from the Mac:
+   `make config ENV=prod` and `make host ENV=prod CONFIRM=yes`.
 
-   ```bash
-   ssh root@$PVE_IP 'printf "PasswordAuthentication yes\nPermitRootLogin yes\n" > /etc/ssh/sshd_config.d/05-temp-password.conf && sshd -t && systemctl reload ssh'
-   ```
-
-   Then on Windows (`ssh-keygen -R` forgets a host key from before a rebuild):
-
-   ```powershell
-   ssh-keygen -R <PVE_IP>
-   Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub | ssh root@<PVE_IP> "cat >> /root/.ssh/authorized_keys"
-   ```
-
-   And close it again, from the Mac:
-
-   ```bash
-   ssh root@$PVE_IP 'rm /etc/ssh/sshd_config.d/05-temp-password.conf && systemctl reload ssh && sshd -T | grep -i ^passwordauth'
-   ```
-
-   Expect `passwordauthentication no`.
-
-3. Copy the key into every LXC (their root has no password, so this goes through `pct exec`), from the Mac:
-
-   ```bash
-   ssh root@$PVE_IP 'K=$(grep windows-homelab /root/.ssh/authorized_keys); for c in $(pct list | awk "NR>1{print \$1}"); do pct exec $c -- sh -c "grep -qxF \"$K\" /root/.ssh/authorized_keys || echo \"$K\" >> /root/.ssh/authorized_keys"; done'
-   ```
-
-4. RPi3 and Home Assistant: as above, by hand. On Windows, `ssh-keygen -R <ip>` for each guest the first
-   time after a rebuild.
+3. RPi3 and Home Assistant: by hand, as for the Mac. On Windows, `ssh-keygen -R <ip>` for each guest the
+   first time after a rebuild.
 
 ### XPipe
 
