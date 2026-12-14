@@ -56,7 +56,7 @@ services:
       traefik.http.services.speedtest-vpn.loadbalancer.server.port: "80"
 
   qbittorrent:
-    image: lscr.io/linuxserver/qbittorrent:5.3.1@sha256:d8a89f6696f87d5c8490cdea6c18ce997841dd86444920c17989eb4faddd345a
+    image: lscr.io/linuxserver/qbittorrent:5.3.1@sha256:28815c59056685ecaa8a5daa56c632912093f834268f29763bb51c48600167fc
     container_name: qbittorrent
     restart: unless-stopped
     oom_score_adj: 500 # killed before Traefik, Authelia, ntfy and Dockhand (ADR 8)
@@ -79,7 +79,7 @@ services:
       - /mnt/external/Movies:/movies
 
   speedtest-vpn:
-    image: lscr.io/linuxserver/speedtest-tracker:1.15.3@sha256:1ff9474d33d9a97c48888b4141a0b106b0738b8a0d0b19831ed387b997aa1586
+    image: lscr.io/linuxserver/speedtest-tracker:1.15.3@sha256:a62b3c8c14a34be43512085dae5a40b1193bdaa92ed7e73486c22a557802bf7c
     container_name: speedtest-vpn
     restart: unless-stopped
     oom_score_adj: 500 # killed before Traefik, Authelia, ntfy and Dockhand (ADR 8)
