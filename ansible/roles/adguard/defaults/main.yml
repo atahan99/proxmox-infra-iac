@@ -4,7 +4,7 @@
 adguard_version: v1.0.2
 adguard_sha256: 65272303eebdbf85f12a752e3c6e779c2761aa77f98ee03f9ff20134314fec2c
 # renovate: datasource=github-releases depName=bakito/adguardhome-sync
-adguard_sync_version: "0.10.2"
+adguard_sync_version: "0.10.3"
 adguard_sync_sha256: 60dc3a56e480421168d5058559a4dea0c1e6a70e41a008e17c4ea6b2f971e863
 
 # One wildcard for every app, pointing at Traefik on docker-apps.
