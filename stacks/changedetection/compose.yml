@@ -3,7 +3,7 @@
 name: changedetection
 services:
   changedetection:
-    image: lscr.io/linuxserver/changedetection.io:0.71.3@sha256:17c0ce46f75114873455aaf3987bc22f0a85adf31beb9f312b5478546dc0b806
+    image: lscr.io/linuxserver/changedetection.io:0.71.3@sha256:bcf63d4b925312af3564ef3b305169f05dee8d0e9ce2ebd559d682578fd08bb6
     container_name: changedetection
     restart: unless-stopped
     mem_limit: 1g # its jobs spike; it OOMs alone
